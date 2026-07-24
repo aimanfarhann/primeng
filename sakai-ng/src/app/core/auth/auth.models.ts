@@ -16,6 +16,12 @@ export interface LoginRequest {
     password: string;
 }
 
+export interface RegisterRequest {
+    name: string;
+    email: string;
+    password: string;
+}
+
 export interface AuthResponse {
     token: string;
     tokenType: string;

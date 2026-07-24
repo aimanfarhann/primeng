@@ -36,3 +36,12 @@ Every place the code and spec conflicted, or the spec was ambiguous, with the re
 - **Testcontainers BOM:** Boot 4.1 does not manage `org.testcontainers:*` core versions — imported `testcontainers-bom:1.21.3` explicitly.
 - **RFC 7807:** replaced the custom `ApiError` with Spring `ProblemDetail` (`application/problem+json`); the 401 entry point emits problem+json too.
 - **Mail health:** `management.health.mail.enabled=false` so MailHog being down never flips app health to DOWN in dev.
+
+## Phase 2 decisions
+
+- **Registration auto-login:** `POST /api/auth/register` returns 201 with access token + refresh cookie (auto-login) rather than forcing a separate login — smoother UX, conventional for SPAs.
+- **Login rate limiting is in-memory** (`LoginAttemptService`, 5/email/15min). Simple and dependency-free; does not survive restart or span instances. A multi-instance deployment would move this to Redis. Acceptable for this scope.
+- **Boot 4 = Jackson 3:** Boot 4 auto-configures `tools.jackson` (Jackson 3), so there is no `com.fasterxml.jackson.databind.ObjectMapper` bean. App JSON works via the Jackson 3 message converter; tests that need a mapper `new ObjectMapper()` locally (Jackson 2 is present transitively via jjwt).
+- **Boot 4 test annotation moves:** `@AutoConfigureMockMvc` is now `org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc` (was `…test.autoconfigure.web.servlet`).
+- **Admin authorization** uses method-level `@PreAuthorize("hasRole('ADMIN')")` (per spec 5.9), not a URL role matcher; the filter chain only requires authentication for `/api/admin/**`.
+- **Password reset tokens** stored as raw 256-bit hex, single-use, 30-min TTL. `forgot-password` always returns 200 (no account enumeration).

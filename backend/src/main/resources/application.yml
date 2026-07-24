@@ -61,6 +61,10 @@ app:
     allowed-origins: http://localhost:4200
   tax:
     rate: 0.06                          # Malaysia SST placeholder (applied on subtotal - discount)
+  mail:
+    from: ${APP_MAIL_FROM:no-reply@sakai.dev}
+  frontend:
+    base-url: ${APP_FRONTEND_BASE_URL:http://localhost:4200}
 
 management:
   endpoints:

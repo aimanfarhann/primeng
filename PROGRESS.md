@@ -62,3 +62,33 @@ Running log of each phase: what was built, what passed, what was deferred, what 
 **Gotcha**: capture real mvnw exit codes — `./mvnw … | tail` masks failures with tail's exit 0.
 
 **Phase 2 needs**: registration endpoint + UI, `@EnableMethodSecurity` + `@PreAuthorize` on admin routes, refresh-retry interceptor (frontend), password reset via MailHog, login rate limiting, address book CRUD.
+
+---
+
+## Phase 2 — Identity completion ✅
+
+**Built (backend)**
+- Flyway `V2__identity.sql`: `addresses` + `password_reset_tokens`.
+- Entities: `Address`, `PasswordResetToken` (+ repos). Fixed a latent Phase 0 bug: `UserRepository` was still `JpaRepository<User, Long>` → `UUID`.
+- **Registration**: `AuthService.register` (409 on duplicate), `POST /api/auth/register` auto-logs-in (201 + tokens).
+- **Login rate limiting**: `LoginAttemptService` (in-memory sliding window, 5/15min) → 429; wired into `/login`.
+- **Password reset**: `PasswordResetService` (single-use 30-min token) + `EmailService` (JavaMailSender → MailHog); `POST /forgot-password` (silent), `POST /reset-password`.
+- **Address book**: `AddressService` + `AddressController` (`/api/me/addresses` CRUD, owner-scoped, single-default enforcement).
+- **Profile**: `MeController` (`GET/PATCH /api/me`).
+- **Admin protection**: `@EnableMethodSecurity`; `AdminCustomerController` (`/api/admin/customers`) guarded by `@PreAuthorize("hasRole('ADMIN')")`.
+- Domain exceptions (`BadRequest/NotFound/Conflict/RateLimit`) → RFC 7807 handlers.
+
+**Built (frontend)**
+- `AuthService`: `register`, `refresh`, `forgotPassword`, `resetPassword`.
+- **Refresh-retry interceptor**: 401 → single shared refresh → retry; on failure clears session → login.
+- Auth pages: `register`, `forgotpassword`, `resetpassword` + routes; login links to them.
+
+**Passed (gate)**
+- `AuthIntegrationTest` (real Postgres) **4/4 green**: register→login→protected(/me)→refresh→logout; admin route blocks customer (403) / allows admin (200); rate-limit after 5 (429); password reset changes credentials.
+- Live API checks: register 201, `/me` 200, address POST 201, admin-as-customer 403. Frontend rebuilds clean.
+
+**Deferred**
+- Address-book **UI** → customer account area (Phase 7 storefront). Backend CRUD done + reachable now.
+- Jackson: Boot 4 ships **Jackson 3** (`tools.jackson`); no `com.fasterxml…ObjectMapper` bean (jjwt pulls Jackson 2 transitively). Tests use a local mapper.
+
+**Phase 3 needs**: catalog entities (Category/Product/ProductVariant/ProductImage) + migration, admin CRUD, public browse/detail with filter+sort+pagination, MapStruct mappers, seed 40 products, storefront UI (DataView + filters), variant picker.

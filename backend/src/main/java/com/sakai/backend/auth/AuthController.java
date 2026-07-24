@@ -1,7 +1,10 @@
 package com.sakai.backend.auth;
 
 import com.sakai.backend.auth.dto.AuthResponse;
+import com.sakai.backend.auth.dto.ForgotPasswordRequest;
 import com.sakai.backend.auth.dto.LoginRequest;
+import com.sakai.backend.auth.dto.RegisterRequest;
+import com.sakai.backend.auth.dto.ResetPasswordRequest;
 import com.sakai.backend.auth.dto.UserDto;
 import com.sakai.backend.security.ApplicationUserDetailsService;
 import com.sakai.backend.security.JwtService;
@@ -15,6 +18,7 @@ import java.time.Duration;
 import java.util.Map;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseCookie;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -30,9 +34,9 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * Authentication endpoints. Login issues a short-lived access token (response
- * body) plus a long-lived refresh token (httpOnly cookie). Refresh rotates both.
- * Logout clears the refresh cookie.
+ * Authentication endpoints: register, login (rate limited), refresh, logout,
+ * current user, and password reset. Access tokens are short-lived (response
+ * body); refresh tokens are long-lived httpOnly cookies.
  */
 @RestController
 @RequestMapping("/api/auth")
@@ -42,6 +46,9 @@ public class AuthController {
     private final JwtService jwtService;
     private final UserRepository userRepository;
     private final ApplicationUserDetailsService userDetailsService;
+    private final AuthService authService;
+    private final LoginAttemptService loginAttemptService;
+    private final PasswordResetService passwordResetService;
 
     @Value("${app.jwt.refresh-cookie-name}")
     private String refreshCookieName;
@@ -50,22 +57,43 @@ public class AuthController {
             AuthenticationManager authenticationManager,
             JwtService jwtService,
             UserRepository userRepository,
-            ApplicationUserDetailsService userDetailsService) {
+            ApplicationUserDetailsService userDetailsService,
+            AuthService authService,
+            LoginAttemptService loginAttemptService,
+            PasswordResetService passwordResetService) {
         this.authenticationManager = authenticationManager;
         this.jwtService = jwtService;
         this.userRepository = userRepository;
         this.userDetailsService = userDetailsService;
+        this.authService = authService;
+        this.loginAttemptService = loginAttemptService;
+        this.passwordResetService = passwordResetService;
+    }
+
+    @PostMapping("/register")
+    public ResponseEntity<AuthResponse> register(@Valid @RequestBody RegisterRequest request) {
+        User user = authService.register(request);
+        UserDetails principal = userDetailsService.loadUserByUsername(user.getEmail());
+        return tokenResponse(HttpStatus.CREATED, principal, user);
     }
 
     @PostMapping("/login")
     public ResponseEntity<AuthResponse> login(@Valid @RequestBody LoginRequest request) {
-        Authentication authentication = authenticationManager.authenticate(
-                new UsernamePasswordAuthenticationToken(request.email(), request.password()));
+        String email = request.email().toLowerCase();
+        loginAttemptService.assertNotBlocked(email);
+        Authentication authentication;
+        try {
+            authentication = authenticationManager.authenticate(
+                    new UsernamePasswordAuthenticationToken(email, request.password()));
+        } catch (BadCredentialsException ex) {
+            loginAttemptService.recordFailure(email);
+            throw ex;
+        }
+        loginAttemptService.recordSuccess(email);
 
         UserDetails principal = (UserDetails) authentication.getPrincipal();
-        User user = userRepository.findByEmail(request.email()).orElseThrow();
-
-        return respondWithTokens(principal, user);
+        User user = userRepository.findByEmail(email).orElseThrow();
+        return tokenResponse(HttpStatus.OK, principal, user);
     }
 
     @PostMapping("/refresh")
@@ -74,27 +102,20 @@ public class AuthController {
         if (refreshToken == null || !jwtService.isRefreshToken(refreshToken)) {
             throw new BadCredentialsException("Missing or invalid refresh token");
         }
-
         String email = jwtService.extractUsername(refreshToken);
         UserDetails principal = userDetailsService.loadUserByUsername(email);
         if (!jwtService.isTokenValid(refreshToken, principal, TokenType.REFRESH)) {
             throw new BadCredentialsException("Invalid refresh token");
         }
-
         User user = userRepository.findByEmail(email).orElseThrow();
-        return respondWithTokens(principal, user);
+        return tokenResponse(HttpStatus.OK, principal, user);
     }
 
     @PostMapping("/logout")
     public ResponseEntity<Map<String, String>> logout() {
         SecurityContextHolder.clearContext();
         ResponseCookie cleared = ResponseCookie.from(refreshCookieName, "")
-                .httpOnly(true)
-                .secure(false)
-                .sameSite("Lax")
-                .path("/api/auth")
-                .maxAge(0)
-                .build();
+                .httpOnly(true).secure(false).sameSite("Lax").path("/api/auth").maxAge(0).build();
         return ResponseEntity.ok()
                 .header(HttpHeaders.SET_COOKIE, cleared.toString())
                 .body(Map.of("message", "Logged out successfully"));
@@ -106,22 +127,35 @@ public class AuthController {
         return ResponseEntity.ok(UserDto.from(user));
     }
 
-    /** Issues a fresh access token (body) and rotates the refresh cookie. */
-    private ResponseEntity<AuthResponse> respondWithTokens(UserDetails principal, User user) {
+    @PostMapping("/forgot-password")
+    public ResponseEntity<Map<String, String>> forgotPassword(@Valid @RequestBody ForgotPasswordRequest request) {
+        passwordResetService.requestReset(request.email());
+        return ResponseEntity.ok(Map.of("message", "If the email exists, a reset link has been sent"));
+    }
+
+    @PostMapping("/reset-password")
+    public ResponseEntity<Map<String, String>> resetPassword(@Valid @RequestBody ResetPasswordRequest request) {
+        passwordResetService.reset(request.token(), request.newPassword());
+        return ResponseEntity.ok(Map.of("message", "Password has been reset"));
+    }
+
+    /** Issues an access token (body) and a rotated refresh cookie. */
+    private ResponseEntity<AuthResponse> tokenResponse(HttpStatus status, UserDetails principal, User user) {
         String accessToken = jwtService.generateAccessToken(principal);
         String refreshToken = jwtService.generateRefreshToken(principal);
+        return ResponseEntity.status(status)
+                .header(HttpHeaders.SET_COOKIE, buildRefreshCookie(refreshToken).toString())
+                .body(new AuthResponse(accessToken, "Bearer", jwtService.getAccessExpirationMs(), UserDto.from(user)));
+    }
 
-        ResponseCookie refreshCookie = ResponseCookie.from(refreshCookieName, refreshToken)
+    private ResponseCookie buildRefreshCookie(String value) {
+        return ResponseCookie.from(refreshCookieName, value)
                 .httpOnly(true)
                 .secure(false) // dev over http; set true behind https in production
                 .sameSite("Lax")
                 .path("/api/auth")
                 .maxAge(Duration.ofMillis(jwtService.getRefreshExpirationMs()))
                 .build();
-
-        return ResponseEntity.ok()
-                .header(HttpHeaders.SET_COOKIE, refreshCookie.toString())
-                .body(new AuthResponse(accessToken, "Bearer", jwtService.getAccessExpirationMs(), UserDto.from(user)));
     }
 
     private String readRefreshCookie(HttpServletRequest request) {

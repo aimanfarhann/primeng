@@ -53,7 +53,7 @@ import { AppFloatingConfigurator } from '../../layout/component/app.floatingconf
                                     <p-checkbox [(ngModel)]="checked" id="rememberme1" binary class="mr-2"></p-checkbox>
                                     <label for="rememberme1">Remember me</label>
                                 </div>
-                                <span class="font-medium no-underline ml-2 text-right cursor-pointer text-primary">Forgot password?</span>
+                                <a routerLink="/auth/forgot-password" class="font-medium no-underline ml-2 text-right cursor-pointer text-primary">Forgot password?</a>
                             </div>
 
                             @if (errorMessage()) {
@@ -65,7 +65,12 @@ import { AppFloatingConfigurator } from '../../layout/component/app.floatingconf
 
                             <p-button label="Sign In" icon="pi pi-sign-in" styleClass="w-full" [loading]="loading()" (onClick)="onLogin()"></p-button>
 
-                            <div class="mt-8 text-center text-muted-color text-sm">
+                            <div class="mt-6 text-center text-muted-color">
+                                Don't have an account?
+                                <a routerLink="/auth/register" class="text-primary font-medium cursor-pointer">Sign up</a>
+                            </div>
+
+                            <div class="mt-6 text-center text-muted-color text-sm">
                                 <div class="font-medium mb-2">Demo accounts</div>
                                 <div>admin&#64;sakai.dev / admin123</div>
                                 <div>user&#64;sakai.dev / user123</div>
