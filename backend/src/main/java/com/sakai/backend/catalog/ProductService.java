@@ -209,7 +209,8 @@ public class ProductService {
         String categoryName = p.getCategoryId() == null ? null
                 : categoryRepository.findById(p.getCategoryId()).map(Category::getName).orElse(null);
         return new ProductDetail(p.getId(), p.getName(), p.getSlug(), p.getDescription(), p.getCategoryId(),
-                categoryName, p.getBrand(), p.getStatus().name(), p.getMinPrice(), p.getPublishedAt(), variants, images);
+                categoryName, p.getBrand(), p.getStatus().name(), p.getMinPrice(), p.getPublishedAt(),
+                p.getRatingAverage(), p.getRatingCount(), variants, images);
     }
 
     private ProductSummary toSummary(Product p) {
@@ -219,6 +220,6 @@ public class ProductService {
                 .map(ProductImage::getUrl)
                 .orElse(null);
         return new ProductSummary(p.getId(), p.getName(), p.getSlug(), p.getBrand(),
-                p.getMinPrice(), p.getStatus().name(), primaryImage);
+                p.getMinPrice(), p.getStatus().name(), primaryImage, p.getRatingAverage(), p.getRatingCount());
     }
 }

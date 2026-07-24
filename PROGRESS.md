@@ -268,3 +268,14 @@ Running log of each phase: what was built, what passed, what was deferred, what 
 **Passed (gate)**
 - Integration: `NotificationOutboxIntegrationTest` (send fails → PENDING + backoff + attempt counted → later attempt SENT); `GuestOrderLookupIntegrationTest` (match→200, wrong email→404, wrong order→404). `AdminOrderIntegrationTest` updated for SHIPPED-with-tracking. Suite 51 green, coverage met.
 - **Live (containerized + MailHog)**: placing+paying produced **Order received** + **Payment received** emails with correct totals; shipping (carrier+tracking) produced **has shipped** email containing tracking `PL987654321MY`. **MailHog killed mid-flow**: order still committed PAID, both outbox rows PENDING (attempts=1, "Mail server connection failed."); MailHog restored → drain delivered both (SENT) and they landed in MailHog.
+
+## Phase 11 — Reviews and ratings ✅
+
+**Built (backend)**
+- `Review` (migration V7, unique `(product_id, user_id)`); rating aggregates `rating_average`/`rating_count` on products. `ReviewService`: verified-purchaser gate (DELIVERED order, or PAID order placed > 14 days ago — native `exists` join orders→items→variants), one-per-product (409), moderation (approve/reject), and **transactional** aggregate recompute on approve/reject/edit/delete. Edit resets the review to PENDING.
+- `ReviewController` — public reads (`GET /api/products/{id}/reviews` approved, newest first; `/reviews/summary` average+count+breakdown); authenticated writes (create, edit/delete own, `GET /api/me/reviews`). `AdminReviewController` — list by status, approve/reject. Rating exposed on ProductSummary/ProductDetail; **"Top rated"** sort via the existing Pageable browse.
+
+**Built (frontend)**: `StarRating` on product cards + detail; product-detail **Ratings & reviews** section (average, breakdown bars, write-review form with Verified-purchase badge, approved list); "Top rated" sort option; admin **Review moderation** page (approve/reject) + route + menu.
+
+**Passed (gate)**
+- `ReviewIntegrationTest` (3): non-purchaser → **403**; duplicate → **409**; aggregates track approve (count 1 / avg 4.0) → edit (count 0, back to PENDING) → re-approve (count 1 / avg 2.0) → delete (count 0). Suite 54 green, coverage met. Frontend `ng build` clean.

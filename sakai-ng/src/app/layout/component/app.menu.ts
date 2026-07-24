@@ -34,7 +34,8 @@ export class AppMenu {
                     { label: 'Products', icon: 'pi pi-fw pi-box', routerLink: ['/admin/products'] },
                     { label: 'Orders', icon: 'pi pi-fw pi-receipt', routerLink: ['/admin/orders'] },
                     { label: 'Inventory', icon: 'pi pi-fw pi-warehouse', routerLink: ['/admin/inventory'] },
-                    { label: 'Coupons', icon: 'pi pi-fw pi-ticket', routerLink: ['/admin/coupons'] }
+                    { label: 'Coupons', icon: 'pi pi-fw pi-ticket', routerLink: ['/admin/coupons'] },
+                    { label: 'Reviews', icon: 'pi pi-fw pi-star', routerLink: ['/admin/reviews'] }
                 ]
             },
             {

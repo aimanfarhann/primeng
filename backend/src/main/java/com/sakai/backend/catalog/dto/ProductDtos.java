@@ -45,7 +45,9 @@ public final class ProductDtos {
             String brand,
             BigDecimal minPrice,
             String status,
-            String primaryImageUrl) {
+            String primaryImageUrl,
+            BigDecimal ratingAverage,
+            int ratingCount) {
     }
 
     /** Full detail: product + variants + images. */
@@ -60,6 +62,8 @@ public final class ProductDtos {
             String status,
             BigDecimal minPrice,
             Instant publishedAt,
+            BigDecimal ratingAverage,
+            int ratingCount,
             List<VariantResponse> variants,
             List<ImageResponse> images) {
     }

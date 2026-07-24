@@ -42,6 +42,8 @@ export interface ProductSummary {
     minPrice: number | null;
     status: string;
     primaryImageUrl: string | null;
+    ratingAverage: number;
+    ratingCount: number;
 }
 
 export interface ProductDetail {
@@ -55,6 +57,8 @@ export interface ProductDetail {
     status: string;
     minPrice: number | null;
     publishedAt: string | null;
+    ratingAverage: number;
+    ratingCount: number;
     variants: VariantResponse[];
     images: ImageResponse[];
 }

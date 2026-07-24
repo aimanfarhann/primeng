@@ -5,6 +5,7 @@ import { AppLayout } from './app/layout/component/app.layout';
 import { AdminCoupons } from './app/pages/admin/admin-coupons';
 import { AdminInventory } from './app/pages/admin/admin-inventory';
 import { AdminOrders } from './app/pages/admin/admin-orders';
+import { AdminReviews } from './app/pages/admin/admin-reviews';
 import { AdminProducts } from './app/pages/admin/admin-products';
 import { Dashboard } from './app/pages/dashboard/dashboard';
 import { Documentation } from './app/pages/documentation/documentation';
@@ -28,6 +29,7 @@ export const appRoutes: Routes = [
             { path: 'admin/orders', component: AdminOrders, canActivate: [adminGuard] },
             { path: 'admin/coupons', component: AdminCoupons, canActivate: [adminGuard] },
             { path: 'admin/inventory', component: AdminInventory, canActivate: [adminGuard] },
+            { path: 'admin/reviews', component: AdminReviews, canActivate: [adminGuard] },
             { path: 'uikit', loadChildren: () => import('./app/pages/uikit/uikit.routes') },
             { path: 'documentation', component: Documentation },
             { path: 'pages', loadChildren: () => import('./app/pages/pages.routes') }

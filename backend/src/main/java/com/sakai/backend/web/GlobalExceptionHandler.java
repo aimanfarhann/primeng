@@ -2,6 +2,7 @@ package com.sakai.backend.web;
 
 import com.sakai.backend.common.exception.BadRequestException;
 import com.sakai.backend.common.exception.ConflictException;
+import com.sakai.backend.common.exception.ForbiddenException;
 import com.sakai.backend.common.exception.InsufficientStockException;
 import com.sakai.backend.common.exception.NotFoundException;
 import com.sakai.backend.common.exception.RateLimitException;
@@ -58,6 +59,13 @@ public class GlobalExceptionHandler {
     public ProblemDetail handleNotFound(NotFoundException ex) {
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, ex.getMessage());
         problem.setTitle("Not Found");
+        return problem;
+    }
+
+    @ExceptionHandler(ForbiddenException.class)
+    public ProblemDetail handleForbidden(ForbiddenException ex) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.FORBIDDEN, ex.getMessage());
+        problem.setTitle("Forbidden");
         return problem;
     }
 

@@ -120,3 +120,11 @@ Every place the code and spec conflicted, or the spec was ambiguous, with the re
   - (*Cart reminder* — Phase 12, will use a `reminderSentAt` compare-and-set.)
 - **Shipment fields set before the SHIPPED transition** so the shipped email (fired by the transition event) sees carrier + tracking. SHIPPED without both is a 400, enforced server-side and mirrored in the admin UI (Apply disabled until both are entered).
 - **Guest lookup leaks nothing**: a wrong order number *or* wrong email both yield 404 via a single `findByOrderNumber(...).filter(email matches)` → 404, and the endpoint is IP rate-limited (10/15 min) reusing the login-limiter pattern.
+
+## Phase 11 decisions (SPEC-3)
+
+- **Verified-purchaser rule (as implemented):** a user may review a product if they have a **DELIVERED** order containing it, **or** a **PAID** order for it placed more than **14 days** ago (`ReviewService.PAID_GRACE_DAYS`). DELIVERED is the strong signal; the PAID+grace fallback covers catalogs where delivery isn't marked but enough time has passed to have received the goods. Checked with a native `exists` query joining `orders → order_items → product_variants` (entities reference by raw id, so no JPQL relation path exists).
+- **Aggregates are maintained transactionally, never per page view.** `recomputeAggregates` (count + avg over APPROVED reviews) runs inside the approve/reject/edit/delete transaction and writes `rating_average`/`rating_count` onto the product. An author edit resets the review to PENDING and recomputes, so an edited-but-not-yet-re-approved review correctly drops out of the public average.
+- **Ownership on edit/delete returns 404, not 403**, for a review that isn't yours — consistent with order ownership (§5.9), so a review's existence isn't leaked.
+- **`ForbiddenException` (403)** was added for the non-purchaser case rather than reusing Spring Security's `AccessDeniedException`, whose handling can be intercepted by the security filter chain rather than the `@RestControllerAdvice`; a domain exception gives a deterministic RFC-7807 403.
+- **Rating sort reuses the existing browse query** — `ratingAverage` is a `Product` column, so `sort=ratingAverage,desc` flows through the same Pageable path as price/name; no query change.

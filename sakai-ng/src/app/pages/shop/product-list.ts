@@ -12,11 +12,12 @@ import { CatalogService } from '@/app/core/catalog/catalog.service';
 import { CategoryResponse, ProductSummary } from '@/app/core/catalog/catalog.models';
 import { CartService } from '@/app/core/cart/cart.service';
 import { PricePipe } from '@/app/shared/price.pipe';
+import { StarRating } from '@/app/shared/star-rating';
 
 @Component({
     selector: 'app-product-list',
     standalone: true,
-    imports: [FormsModule, RouterModule, ButtonModule, InputTextModule, InputNumberModule, SelectModule, PaginatorModule, TagModule, PricePipe],
+    imports: [FormsModule, RouterModule, ButtonModule, InputTextModule, InputNumberModule, SelectModule, PaginatorModule, TagModule, PricePipe, StarRating],
     template: `
         <div class="min-h-screen bg-surface-50 dark:bg-surface-950">
             <!-- Storefront header (minimal chrome) -->
@@ -91,7 +92,8 @@ import { PricePipe } from '@/app/shared/price.pipe';
                                         }
                                     </div>
                                     <span class="text-xs text-muted-color">{{ product.brand }}</span>
-                                    <span class="font-medium mb-2 line-clamp-2">{{ product.name }}</span>
+                                    <span class="font-medium mb-1 line-clamp-2">{{ product.name }}</span>
+                                    <app-star-rating class="mb-2" [average]="product.ratingAverage" [count]="product.ratingCount" />
                                     <div class="mt-auto flex items-center justify-between">
                                         <span class="text-lg font-semibold text-primary">{{ product.minPrice | price }}</span>
                                         <p-button label="View" size="small" (onClick)="open(product); $event.stopPropagation()" />
@@ -128,6 +130,7 @@ export class ProductList implements OnInit {
 
     readonly sortOptions = [
         { label: 'Newest', value: 'createdAt,desc' },
+        { label: 'Top rated', value: 'ratingAverage,desc' },
         { label: 'Price: low to high', value: 'minPrice,asc' },
         { label: 'Price: high to low', value: 'minPrice,desc' },
         { label: 'Name: A–Z', value: 'name,asc' }

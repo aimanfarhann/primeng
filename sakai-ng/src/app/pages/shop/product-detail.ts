@@ -6,11 +6,13 @@ import { CatalogService } from '@/app/core/catalog/catalog.service';
 import { ProductDetail as ProductDetailModel, VariantResponse } from '@/app/core/catalog/catalog.models';
 import { CartService } from '@/app/core/cart/cart.service';
 import { PricePipe } from '@/app/shared/price.pipe';
+import { StarRating } from '@/app/shared/star-rating';
+import { ProductReviews } from './product-reviews';
 
 @Component({
     selector: 'app-product-detail',
     standalone: true,
-    imports: [RouterModule, ButtonModule, TagModule, PricePipe],
+    imports: [RouterModule, ButtonModule, TagModule, PricePipe, StarRating, ProductReviews],
     template: `
         <div class="min-h-screen bg-surface-50 dark:bg-surface-950">
             <header class="flex items-center justify-between px-6 py-4 bg-surface-0 dark:bg-surface-900 border-b border-surface-200 dark:border-surface-800">
@@ -32,7 +34,8 @@ import { PricePipe } from '@/app/shared/price.pipe';
 
                     <div>
                         <span class="text-muted-color">{{ p.brand }}</span>
-                        <h1 class="text-3xl font-bold mb-2">{{ p.name }}</h1>
+                        <h1 class="text-3xl font-bold mb-1">{{ p.name }}</h1>
+                        <app-star-rating class="block mb-2" [average]="p.ratingAverage" [count]="p.ratingCount" />
                         @if (p.categoryName) {
                             <p-tag [value]="p.categoryName" severity="secondary" styleClass="mb-4" />
                         }
@@ -77,6 +80,9 @@ import { PricePipe } from '@/app/shared/price.pipe';
                             <div class="mt-3 text-green-600 dark:text-green-400"><i class="pi pi-check"></i> Added to cart.</div>
                         }
                     </div>
+                </div>
+                <div class="max-w-6xl mx-auto px-6 pb-6">
+                    <app-product-reviews [productId]="p.id" />
                 </div>
             } @else {
                 <div class="max-w-6xl mx-auto p-6"><div class="card text-center py-16 text-muted-color">Product not found. <a routerLink="/shop" class="text-primary">Back to shop</a></div></div>
