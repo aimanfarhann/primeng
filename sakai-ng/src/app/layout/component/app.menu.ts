@@ -37,7 +37,9 @@ export class AppMenu {
                     { label: 'Coupons', icon: 'pi pi-fw pi-ticket', routerLink: ['/admin/coupons'] },
                     { label: 'Reviews', icon: 'pi pi-fw pi-star', routerLink: ['/admin/reviews'] },
                     { label: 'Collections', icon: 'pi pi-fw pi-th-large', routerLink: ['/admin/collections'] },
-                    { label: 'Returns', icon: 'pi pi-fw pi-replay', routerLink: ['/admin/returns'] }
+                    { label: 'Returns', icon: 'pi pi-fw pi-replay', routerLink: ['/admin/returns'] },
+                    { label: 'Reports', icon: 'pi pi-fw pi-chart-line', routerLink: ['/admin/reports'] },
+                    { label: 'Audit Log', icon: 'pi pi-fw pi-history', routerLink: ['/admin/audit-log'] }
                 ]
             },
             {

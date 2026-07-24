@@ -11,6 +11,7 @@ import { TagModule } from 'primeng/tag';
 import { TimelineModule } from 'primeng/timeline';
 import { OrderAdminDetail, OrderAdminService, OrderAdminSummary } from '@/app/core/admin/order-admin.service';
 import { PricePipe } from '@/app/shared/price.pipe';
+import { saveBlob } from '@/app/shared/download';
 
 @Component({
     selector: 'app-admin-orders',
@@ -87,6 +88,7 @@ import { PricePipe } from '@/app/shared/price.pipe';
                     @if (d.allowedTransitions.includes('REFUNDED') && d.paymentStatus === 'PAID') {
                         <p-button label="Refund" icon="pi pi-undo" severity="danger" [outlined]="true" [loading]="working()" (onClick)="openRefund()" />
                     }
+                    <p-button label="Invoice" icon="pi pi-file-pdf" severity="secondary" [outlined]="true" (onClick)="downloadInvoice(d)" />
                 </div>
 
                 @if (d.carrier || d.trackingNumber) {
@@ -202,6 +204,13 @@ export class AdminOrders {
         this.refundRestock = false;
         this.refundReason = '';
         this.refundDialogVisible = true;
+    }
+
+    downloadInvoice(detail: OrderAdminDetail): void {
+        this.orderAdmin.invoicePdf(detail.orderNumber).subscribe({
+            next: (blob) => saveBlob(blob, `INV-${detail.orderNumber}.pdf`),
+            error: () => this.messages.add({ severity: 'error', summary: 'Could not generate the invoice' })
+        });
     }
 
     confirmRefund(): void {

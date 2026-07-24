@@ -2,6 +2,7 @@ package com.sakai.backend.admin;
 
 import com.sakai.backend.catalog.ProductRepository;
 import com.sakai.backend.catalog.ProductStatus;
+import com.sakai.backend.inventory.InventoryItemRepository;
 import com.sakai.backend.order.OrderRepository;
 import com.sakai.backend.order.OrderStatus;
 import com.sakai.backend.user.Role;
@@ -23,18 +24,21 @@ public class AdminDashboardController {
             long pendingOrders,
             BigDecimal revenue,
             long customers,
-            long activeProducts) {
+            long activeProducts,
+            long lowStockVariants) {
     }
 
     private final OrderRepository orderRepository;
     private final UserRepository userRepository;
     private final ProductRepository productRepository;
+    private final InventoryItemRepository inventoryRepository;
 
     public AdminDashboardController(OrderRepository orderRepository, UserRepository userRepository,
-                                    ProductRepository productRepository) {
+                                    ProductRepository productRepository, InventoryItemRepository inventoryRepository) {
         this.orderRepository = orderRepository;
         this.userRepository = userRepository;
         this.productRepository = productRepository;
+        this.inventoryRepository = inventoryRepository;
     }
 
     @GetMapping("/metrics")
@@ -45,6 +49,7 @@ public class AdminDashboardController {
                 orderRepository.countByStatus(OrderStatus.AWAITING_PAYMENT),
                 orderRepository.sumGrandTotalByStatus(OrderStatus.PAID),
                 userRepository.countByRole(Role.CUSTOMER),
-                productRepository.countByStatus(ProductStatus.ACTIVE));
+                productRepository.countByStatus(ProductStatus.ACTIVE),
+                inventoryRepository.countLowStock());
     }
 }

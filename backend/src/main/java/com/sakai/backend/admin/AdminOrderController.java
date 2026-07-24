@@ -10,6 +10,9 @@ import com.sakai.backend.order.dto.AdminOrderDtos.TransitionRequest;
 import jakarta.validation.Valid;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -40,6 +43,15 @@ public class AdminOrderController {
     @GetMapping("/{orderNumber}")
     public OrderAdminDetail get(@PathVariable String orderNumber) {
         return orderAdminService.detail(orderNumber);
+    }
+
+    @GetMapping(value = "/{orderNumber}/invoice.pdf", produces = MediaType.APPLICATION_PDF_VALUE)
+    public ResponseEntity<byte[]> invoice(@PathVariable String orderNumber) {
+        byte[] pdf = orderAdminService.invoicePdf(orderNumber);
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION, "inline; filename=\"INV-" + orderNumber + ".pdf\"")
+                .contentType(MediaType.APPLICATION_PDF)
+                .body(pdf);
     }
 
     @PostMapping("/{orderNumber}/transition")

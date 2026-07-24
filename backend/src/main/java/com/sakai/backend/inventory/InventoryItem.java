@@ -25,6 +25,9 @@ public class InventoryItem extends BaseEntity {
     @Column(name = "quantity_reserved", nullable = false)
     private int quantityReserved;
 
+    @Column(name = "low_stock_threshold", nullable = false)
+    private int lowStockThreshold = 5;
+
     protected InventoryItem() {
     }
 
@@ -36,6 +39,14 @@ public class InventoryItem extends BaseEntity {
 
     public int getAvailable() {
         return quantityOnHand - quantityReserved;
+    }
+
+    public int getLowStockThreshold() {
+        return lowStockThreshold;
+    }
+
+    public void setLowStockThreshold(int lowStockThreshold) {
+        this.lowStockThreshold = lowStockThreshold;
     }
 
     /** Reserves stock. Throws if not enough is available. */

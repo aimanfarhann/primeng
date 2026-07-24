@@ -13,6 +13,14 @@ export interface InventoryRow {
     available: number;
 }
 
+export interface LowStockRow {
+    variantId: string;
+    sku: string;
+    productName: string;
+    available: number;
+    threshold: number;
+}
+
 @Injectable({ providedIn: 'root' })
 export class InventoryAdminService {
     private readonly http = inject(HttpClient);
@@ -21,6 +29,10 @@ export class InventoryAdminService {
     list(page: number, size: number): Observable<Page<InventoryRow>> {
         const params = new HttpParams().set('page', page).set('size', size);
         return this.http.get<Page<InventoryRow>>(this.api, { params });
+    }
+
+    lowStock(): Observable<LowStockRow[]> {
+        return this.http.get<LowStockRow[]>(`${this.api}/low-stock`);
     }
 
     adjust(variantId: string, delta: number, note?: string): Observable<InventoryRow> {

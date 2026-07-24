@@ -11,6 +11,7 @@ import { TextareaModule } from 'primeng/textarea';
 import { CatalogService } from '@/app/core/catalog/catalog.service';
 import { CategoryResponse, ProductSummary, VariantResponse } from '@/app/core/catalog/catalog.models';
 import { PricePipe } from '@/app/shared/price.pipe';
+import { AdminProductIo } from './admin-product-io';
 
 interface VariantRow {
     id?: string;
@@ -24,12 +25,15 @@ interface VariantRow {
 @Component({
     selector: 'app-admin-products',
     standalone: true,
-    imports: [FormsModule, ButtonModule, DialogModule, InputTextModule, InputNumberModule, SelectModule, TableModule, TagModule, TextareaModule, PricePipe],
+    imports: [FormsModule, ButtonModule, DialogModule, InputTextModule, InputNumberModule, SelectModule, TableModule, TagModule, TextareaModule, PricePipe, AdminProductIo],
     template: `
         <div class="card">
-            <div class="flex items-center justify-between mb-4">
+            <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
                 <h2 class="text-xl font-semibold m-0">Products</h2>
-                <p-button label="New Product" icon="pi pi-plus" (onClick)="openCreate()" />
+                <div class="flex items-center gap-2">
+                    <app-admin-product-io (imported)="reload()" />
+                    <p-button label="New Product" icon="pi pi-plus" (onClick)="openCreate()" />
+                </div>
             </div>
 
             <p-table
@@ -167,6 +171,11 @@ export class AdminProducts implements OnInit {
             },
             error: () => this.loading.set(false)
         });
+    }
+
+    /** Reload the current page (e.g. after a CSV import). */
+    reload(): void {
+        this.load({ first: this.currentPage * this.rows, rows: this.rows });
     }
 
     openCreate(): void {

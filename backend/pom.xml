@@ -104,6 +104,13 @@
 			<version>2.8.6</version>
 		</dependency>
 
+		<!-- OpenPDF (LGPL/MPL iText 4 fork) — invoice PDF generation; no JDK equivalent -->
+		<dependency>
+			<groupId>com.github.librepdf</groupId>
+			<artifactId>openpdf</artifactId>
+			<version>1.3.35</version>
+		</dependency>
+
 		<!-- MapStruct (entity <-> DTO mapping) -->
 		<dependency>
 			<groupId>org.mapstruct</groupId>

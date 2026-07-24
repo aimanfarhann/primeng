@@ -13,6 +13,7 @@ import { AuthService } from '@/app/core/auth/auth.service';
 import { CheckoutService, OrderResponse } from '@/app/core/checkout/checkout.service';
 import { CreateReturnRequest, ReturnResponse, ReturnsService } from '@/app/core/returns/returns.service';
 import { PricePipe } from '@/app/shared/price.pipe';
+import { saveBlob } from '@/app/shared/download';
 
 /** Signed-in customer's orders + returns, with a "request return" flow for delivered orders. */
 @Component({
@@ -38,6 +39,7 @@ import { PricePipe } from '@/app/shared/price.pipe';
                                 </div>
                                 <div class="flex items-center gap-3">
                                     <span class="font-semibold">{{ order.grandTotal | price }}</span>
+                                    <p-button label="Invoice" icon="pi pi-file-pdf" size="small" [text]="true" (onClick)="downloadInvoice(order.orderNumber)" />
                                     @if (order.status === 'DELIVERED') {
                                         <p-button label="Request return" size="small" [outlined]="true" (onClick)="openReturn(order.orderNumber)" />
                                     }
@@ -130,6 +132,13 @@ export class MyOrders implements OnInit {
             this.reason = 'CHANGED_MIND';
             this.customerNote = '';
             this.returnDialogVisible = true;
+        });
+    }
+
+    downloadInvoice(orderNumber: string): void {
+        this.checkout.myOrderInvoice(orderNumber).subscribe({
+            next: (blob) => saveBlob(blob, `INV-${orderNumber}.pdf`),
+            error: () => this.messages.add({ severity: 'error', summary: 'Could not download the invoice' })
         });
     }
 

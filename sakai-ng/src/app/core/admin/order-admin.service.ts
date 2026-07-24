@@ -66,4 +66,8 @@ export class OrderAdminService {
     refund(orderNumber: string, restock: boolean, reason: string): Observable<OrderAdminDetail> {
         return this.http.post<OrderAdminDetail>(`${this.api}/${orderNumber}/refund`, { restock, reason });
     }
+
+    invoicePdf(orderNumber: string): Observable<Blob> {
+        return this.http.get(`${this.api}/${orderNumber}/invoice.pdf`, { responseType: 'blob' });
+    }
 }

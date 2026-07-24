@@ -2,15 +2,21 @@ package com.sakai.backend.admin;
 
 import com.sakai.backend.catalog.ImageStorageService;
 import com.sakai.backend.catalog.ProductService;
+import com.sakai.backend.catalog.csv.ProductCsvDtos.ImportReport;
+import com.sakai.backend.catalog.csv.ProductCsvService;
 import com.sakai.backend.catalog.dto.ProductDtos.ImageRequest;
 import com.sakai.backend.catalog.dto.ProductDtos.ProductDetail;
 import com.sakai.backend.catalog.dto.ProductDtos.ProductRequest;
 import com.sakai.backend.catalog.dto.ProductDtos.ProductSummary;
 import com.sakai.backend.catalog.dto.VariantDtos.VariantRequest;
+import com.sakai.backend.common.exception.BadRequestException;
 import jakarta.validation.Valid;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.util.UUID;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -37,10 +43,13 @@ public class AdminProductController {
 
     private final ProductService productService;
     private final ImageStorageService imageStorageService;
+    private final ProductCsvService productCsvService;
 
-    public AdminProductController(ProductService productService, ImageStorageService imageStorageService) {
+    public AdminProductController(ProductService productService, ImageStorageService imageStorageService,
+                                  ProductCsvService productCsvService) {
         this.productService = productService;
         this.imageStorageService = imageStorageService;
+        this.productCsvService = productCsvService;
     }
 
     @GetMapping
@@ -107,5 +116,31 @@ public class AdminProductController {
             @RequestParam(value = "primary", defaultValue = "false") boolean primary) {
         String url = imageStorageService.store(file);
         return productService.addImage(id, url, altText, variantId, primary);
+    }
+
+    /**
+     * Bulk product import. With {@code dryRun=true} (the default) every row is
+     * validated and nothing is written; set {@code dryRun=false} to commit.
+     */
+    @PostMapping(value = "/import", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ImportReport importCsv(@RequestParam("file") MultipartFile file,
+                                  @RequestParam(value = "dryRun", defaultValue = "true") boolean dryRun) {
+        if (file.isEmpty()) {
+            throw new BadRequestException("No CSV file was uploaded");
+        }
+        try {
+            String content = new String(file.getBytes(), StandardCharsets.UTF_8);
+            return productCsvService.importCsv(content, dryRun);
+        } catch (IOException e) {
+            throw new BadRequestException("Could not read the uploaded file");
+        }
+    }
+
+    @GetMapping(value = "/export.csv", produces = "text/csv")
+    public ResponseEntity<String> exportCsv() {
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"products.csv\"")
+                .contentType(MediaType.parseMediaType("text/csv"))
+                .body(productCsvService.exportCsv());
     }
 }

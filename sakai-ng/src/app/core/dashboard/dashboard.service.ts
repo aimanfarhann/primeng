@@ -14,6 +14,7 @@ export interface DashboardMetrics {
     revenue: number;
     customers: number;
     activeProducts: number;
+    lowStockVariants: number;
 }
 
 @Injectable({ providedIn: 'root' })

@@ -2,7 +2,9 @@ package com.sakai.backend.admin;
 
 import com.sakai.backend.inventory.InventoryAdminService;
 import com.sakai.backend.inventory.InventoryAdminService.InventoryRow;
+import com.sakai.backend.inventory.InventoryAdminService.LowStockRow;
 import jakarta.validation.constraints.NotNull;
+import java.util.List;
 import java.util.UUID;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -32,6 +34,11 @@ public class AdminInventoryController {
     @GetMapping
     public Page<InventoryRow> list(Pageable pageable) {
         return inventoryAdminService.list(pageable);
+    }
+
+    @GetMapping("/low-stock")
+    public List<LowStockRow> lowStock() {
+        return inventoryAdminService.lowStock();
     }
 
     @PostMapping("/{variantId}/adjust")

@@ -3,6 +3,7 @@ package com.sakai.backend.checkout;
 import com.sakai.backend.auth.CurrentUserProvider;
 import com.sakai.backend.checkout.dto.CheckoutDtos.OrderResponse;
 import com.sakai.backend.common.exception.NotFoundException;
+import com.sakai.backend.invoice.InvoiceService;
 import com.sakai.backend.order.Order;
 import com.sakai.backend.order.OrderRepository;
 import com.sakai.backend.payment.Payment;
@@ -14,6 +15,9 @@ import jakarta.validation.constraints.NotBlank;
 import java.util.UUID;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -31,15 +35,17 @@ public class OrderQueryController {
     private final CheckoutService checkoutService;
     private final CurrentUserProvider currentUserProvider;
     private final OrderLookupRateLimiter lookupRateLimiter;
+    private final InvoiceService invoiceService;
 
     public OrderQueryController(OrderRepository orderRepository, PaymentRepository paymentRepository,
                                 CheckoutService checkoutService, CurrentUserProvider currentUserProvider,
-                                OrderLookupRateLimiter lookupRateLimiter) {
+                                OrderLookupRateLimiter lookupRateLimiter, InvoiceService invoiceService) {
         this.orderRepository = orderRepository;
         this.paymentRepository = paymentRepository;
         this.checkoutService = checkoutService;
         this.currentUserProvider = currentUserProvider;
         this.lookupRateLimiter = lookupRateLimiter;
+        this.invoiceService = invoiceService;
     }
 
     public record OrderStatusResponse(String orderNumber, String orderStatus, String paymentStatus) {
@@ -84,6 +90,18 @@ public class OrderQueryController {
         Order order = orderRepository.findByOrderNumberAndUserId(orderNumber, userId)
                 .orElseThrow(() -> new NotFoundException("Order not found"));
         return checkoutService.toOrderResponse(order, null);
+    }
+
+    /** The customer's own invoice PDF. Another user's order is a 404, never leaking existence. */
+    @GetMapping(value = "/api/me/orders/{orderNumber}/invoice.pdf", produces = MediaType.APPLICATION_PDF_VALUE)
+    public ResponseEntity<byte[]> myOrderInvoice(@PathVariable String orderNumber) {
+        UUID userId = currentUserProvider.require().getId();
+        Order order = orderRepository.findByOrderNumberAndUserId(orderNumber, userId)
+                .orElseThrow(() -> new NotFoundException("Order not found"));
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION, "inline; filename=\"INV-" + orderNumber + ".pdf\"")
+                .contentType(MediaType.APPLICATION_PDF)
+                .body(invoiceService.render(order));
     }
 
     /** Public: the order-confirmation page reads status here (guest-friendly). */

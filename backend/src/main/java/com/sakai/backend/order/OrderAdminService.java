@@ -3,6 +3,7 @@ package com.sakai.backend.order;
 import com.sakai.backend.common.exception.BadRequestException;
 import com.sakai.backend.common.exception.NotFoundException;
 import com.sakai.backend.inventory.InventoryService;
+import com.sakai.backend.invoice.InvoiceService;
 import com.sakai.backend.order.dto.AdminOrderDtos.OrderAdminDetail;
 import com.sakai.backend.order.dto.AdminOrderDtos.OrderAdminSummary;
 import com.sakai.backend.order.dto.AdminOrderDtos.OrderItemLine;
@@ -35,11 +36,12 @@ public class OrderAdminService {
     private final OrderStateMachine stateMachine;
     private final PaymentProvider paymentProvider;
     private final InventoryService inventoryService;
+    private final InvoiceService invoiceService;
 
     public OrderAdminService(OrderRepository orderRepository, OrderItemRepository orderItemRepository,
                              OrderStatusHistoryRepository historyRepository, PaymentRepository paymentRepository,
                              OrderStateMachine stateMachine, PaymentProvider paymentProvider,
-                             InventoryService inventoryService) {
+                             InventoryService inventoryService, InvoiceService invoiceService) {
         this.orderRepository = orderRepository;
         this.orderItemRepository = orderItemRepository;
         this.historyRepository = historyRepository;
@@ -47,6 +49,7 @@ public class OrderAdminService {
         this.stateMachine = stateMachine;
         this.paymentProvider = paymentProvider;
         this.inventoryService = inventoryService;
+        this.invoiceService = invoiceService;
     }
 
     @Transactional(readOnly = true)
@@ -59,6 +62,12 @@ public class OrderAdminService {
     @Transactional(readOnly = true)
     public OrderAdminDetail detail(String orderNumber) {
         return toDetail(require(orderNumber));
+    }
+
+    /** Renders the order's PDF invoice (admin: any order). */
+    @Transactional(readOnly = true)
+    public byte[] invoicePdf(String orderNumber) {
+        return invoiceService.render(require(orderNumber));
     }
 
     @Transactional

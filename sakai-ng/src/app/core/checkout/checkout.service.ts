@@ -114,6 +114,10 @@ export class CheckoutService {
         return this.http.get<OrderResponse>(`${this.api}/me/orders/${orderNumber}`);
     }
 
+    myOrderInvoice(orderNumber: string): Observable<Blob> {
+        return this.http.get(`${this.api}/me/orders/${orderNumber}/invoice.pdf`, { responseType: 'blob' });
+    }
+
     private headers(): Record<string, string> {
         const token = localStorage.getItem(SESSION_KEY);
         return token ? { 'X-Cart-Session': token } : {};

@@ -2,10 +2,12 @@ import { Routes } from '@angular/router';
 import { adminGuard } from './app/core/auth/admin.guard';
 import { authGuard } from './app/core/auth/auth.guard';
 import { AppLayout } from './app/layout/component/app.layout';
+import { AdminAudit } from './app/pages/admin/admin-audit';
 import { AdminCollections } from './app/pages/admin/admin-collections';
 import { AdminCoupons } from './app/pages/admin/admin-coupons';
 import { AdminInventory } from './app/pages/admin/admin-inventory';
 import { AdminOrders } from './app/pages/admin/admin-orders';
+import { AdminReports } from './app/pages/admin/admin-reports';
 import { AdminReviews } from './app/pages/admin/admin-reviews';
 import { AdminProducts } from './app/pages/admin/admin-products';
 import { AdminReturns } from './app/pages/admin/admin-returns';
@@ -37,6 +39,8 @@ export const appRoutes: Routes = [
             { path: 'admin/reviews', component: AdminReviews, canActivate: [adminGuard] },
             { path: 'admin/collections', component: AdminCollections, canActivate: [adminGuard] },
             { path: 'admin/returns', component: AdminReturns, canActivate: [adminGuard] },
+            { path: 'admin/reports', component: AdminReports, canActivate: [adminGuard] },
+            { path: 'admin/audit-log', component: AdminAudit, canActivate: [adminGuard] },
             { path: 'uikit', loadChildren: () => import('./app/pages/uikit/uikit.routes') },
             { path: 'documentation', component: Documentation },
             { path: 'pages', loadChildren: () => import('./app/pages/pages.routes') }
