@@ -279,3 +279,16 @@ Running log of each phase: what was built, what passed, what was deferred, what 
 
 **Passed (gate)**
 - `ReviewIntegrationTest` (3): non-purchaser → **403**; duplicate → **409**; aggregates track approve (count 1 / avg 4.0) → edit (count 0, back to PENDING) → re-approve (count 1 / avg 2.0) → delete (count 0). Suite 54 green, coverage met. Frontend `ng build` clean.
+
+## Phase 12 — Recovery (abandoned cart, back-in-stock, wishlist) ✅
+
+**Built (backend)** — migration V8
+- **Abandoned cart**: `AbandonedCartJob` (@Scheduled) reminds ACTIVE carts owned by a known user, idle beyond `app.recovery.cart-idle-hours` (default 24), not yet reminded — one email, then `reminderSentAt` set via optimistic-lock CAS. Converted carts are excluded by status.
+- **Back-in-stock**: `StockAlert` (unique `(variant, email)`, guest-friendly). `InventoryService` publishes an in-transaction `StockReplenishedEvent` when available crosses **0 → positive** (receive/adjust/restock/release); `StockAlertListener` enqueues a BACK_IN_STOCK email per WAITING alert (via the outbox) and marks it SENT — once, ever. Public `POST /api/variants/{id}/stock-alerts`.
+- **Wishlist**: `WishlistItem` (unique `(user, variant)`); `WishlistService` add/remove/list with live price + stock; `/api/me/wishlist`. `VariantResponse` now carries `available`.
+- Email templates `back-in-stock` + `abandoned-cart`; the renderer's text builder is now robust to non-order payloads.
+
+**Built (frontend)**: "Notify me when in stock" on out-of-stock variants (guest email or the signed-in user's); wishlist **heart** toggle on product detail; **/shop/wishlist** page (move-to-cart + remove); stars/stock reflected.
+
+**Passed (gate)**
+- `AbandonedCartJobTest` (2): idle cart → exactly one reminder across repeated runs; converted cart → none. `BackInStockTest` (1): fires once on 0→positive, not on a later receipt. `WishlistIntegrationTest` (add/list/remove, idempotent). Suite green, coverage met; `ng build` clean.

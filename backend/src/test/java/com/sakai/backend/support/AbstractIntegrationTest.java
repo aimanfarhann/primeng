@@ -47,5 +47,10 @@ public abstract class AbstractIntegrationTest {
         // tests that drive the drain manually; tests fire drain()/processOne() directly.
         registry.add("app.notifications.drain-initial-delay-ms", () -> "3600000");
         registry.add("app.notifications.drain-interval-ms", () -> "3600000");
+        // Disable the scheduled abandoned-cart reminder; tests invoke run() directly.
+        // idle-hours=0 makes any just-created cart eligible.
+        registry.add("app.recovery.cart-reminder-initial-delay-ms", () -> "3600000");
+        registry.add("app.recovery.cart-reminder-interval-ms", () -> "3600000");
+        registry.add("app.recovery.cart-idle-hours", () -> "0");
     }
 }

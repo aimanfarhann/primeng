@@ -23,6 +23,7 @@ export interface VariantResponse {
     compareAtPrice: number | null;
     weightGrams: number;
     active: boolean;
+    available: number;
 }
 
 export interface ImageResponse {

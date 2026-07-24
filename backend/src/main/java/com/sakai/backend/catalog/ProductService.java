@@ -23,6 +23,7 @@ public class ProductService {
     private final ProductVariantRepository variantRepository;
     private final ProductImageRepository imageRepository;
     private final CategoryRepository categoryRepository;
+    private final com.sakai.backend.inventory.InventoryItemRepository inventoryRepository;
     private final CatalogMapper mapper;
 
     public ProductService(
@@ -30,11 +31,13 @@ public class ProductService {
             ProductVariantRepository variantRepository,
             ProductImageRepository imageRepository,
             CategoryRepository categoryRepository,
+            com.sakai.backend.inventory.InventoryItemRepository inventoryRepository,
             CatalogMapper mapper) {
         this.productRepository = productRepository;
         this.variantRepository = variantRepository;
         this.imageRepository = imageRepository;
         this.categoryRepository = categoryRepository;
+        this.inventoryRepository = inventoryRepository;
         this.mapper = mapper;
     }
 
@@ -204,7 +207,12 @@ public class ProductService {
     }
 
     private ProductDetail toDetail(Product p) {
-        var variants = mapper.toVariantResponses(variantRepository.findByProductIdOrderByCreatedAtAsc(p.getId()));
+        var variants = variantRepository.findByProductIdOrderByCreatedAtAsc(p.getId()).stream()
+                .map(v -> new com.sakai.backend.catalog.dto.VariantDtos.VariantResponse(
+                        v.getId(), v.getSku(), v.getAttributes(), v.getPrice(), v.getCompareAtPrice(),
+                        v.getWeightGrams(), v.isActive(),
+                        inventoryRepository.findByVariantId(v.getId()).map(i -> i.getAvailable()).orElse(0)))
+                .toList();
         var images = mapper.toImageResponses(imageRepository.findByProductIdOrderBySortOrderAscCreatedAtAsc(p.getId()));
         String categoryName = p.getCategoryId() == null ? null
                 : categoryRepository.findById(p.getCategoryId()).map(Category::getName).orElse(null);

@@ -28,6 +28,7 @@ public final class VariantDtos {
             BigDecimal price,
             BigDecimal compareAtPrice,
             int weightGrams,
-            boolean active) {
+            boolean active,
+            int available) {
     }
 }

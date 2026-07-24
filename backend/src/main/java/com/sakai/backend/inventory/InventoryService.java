@@ -5,6 +5,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 import java.util.function.Supplier;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.stereotype.Service;
@@ -29,17 +30,27 @@ public class InventoryService {
     private final InventoryItemRepository inventoryRepository;
     private final StockMovementRepository movementRepository;
     private final StockReservationRepository reservationRepository;
+    private final ApplicationEventPublisher eventPublisher;
     private final InventoryService self;
 
     public InventoryService(
             InventoryItemRepository inventoryRepository,
             StockMovementRepository movementRepository,
             StockReservationRepository reservationRepository,
+            ApplicationEventPublisher eventPublisher,
             @Lazy InventoryService self) {
         this.inventoryRepository = inventoryRepository;
         this.movementRepository = movementRepository;
         this.reservationRepository = reservationRepository;
+        this.eventPublisher = eventPublisher;
         this.self = self;
+    }
+
+    /** Fires a back-in-stock event when available crosses 0 → positive within the current transaction. */
+    private void publishIfReplenished(UUID variantId, int availableBefore, int availableAfter) {
+        if (availableBefore == 0 && availableAfter > 0) {
+            eventPublisher.publishEvent(new StockReplenishedEvent(variantId));
+        }
     }
 
     // ---- Public API (with retry) ----
@@ -108,10 +119,12 @@ public class InventoryService {
     @Transactional(propagation = Propagation.MANDATORY)
     public void restock(UUID variantId, int quantity, String referenceType, UUID referenceId, String createdBy) {
         InventoryItem item = requireItem(variantId);
+        int before = item.getAvailable();
         item.receive(quantity);
         inventoryRepository.save(item);
         movementRepository.save(new StockMovement(variantId, StockMovementType.RETURN, quantity,
                 referenceType, referenceId, null, createdBy));
+        publishIfReplenished(variantId, before, item.getAvailable());
     }
 
     @Transactional(readOnly = true)
@@ -139,12 +152,14 @@ public class InventoryService {
             return;
         }
         InventoryItem item = requireItem(reservation.getVariantId());
+        int before = item.getAvailable();
         item.release(reservation.getQuantity());
         inventoryRepository.saveAndFlush(item);
         reservation.markReleased();
         reservationRepository.save(reservation);
         movementRepository.save(new StockMovement(reservation.getVariantId(), StockMovementType.RELEASE,
                 reservation.getQuantity(), reservation.getReferenceType(), reservation.getReferenceId(), null, null));
+        publishIfReplenished(reservation.getVariantId(), before, item.getAvailable());
     }
 
     @Transactional(propagation = Propagation.REQUIRES_NEW)
@@ -166,17 +181,21 @@ public class InventoryService {
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void receiveOnce(UUID variantId, int quantity, String createdBy) {
         InventoryItem item = requireItem(variantId);
+        int before = item.getAvailable();
         item.receive(quantity);
         inventoryRepository.saveAndFlush(item);
         movementRepository.save(new StockMovement(variantId, StockMovementType.RECEIPT, quantity, null, null, null, createdBy));
+        publishIfReplenished(variantId, before, item.getAvailable());
     }
 
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void adjustOnce(UUID variantId, int delta, String note, String createdBy) {
         InventoryItem item = requireItem(variantId);
+        int before = item.getAvailable();
         item.adjust(delta);
         inventoryRepository.saveAndFlush(item);
         movementRepository.save(new StockMovement(variantId, StockMovementType.ADJUSTMENT, delta, null, null, note, createdBy));
+        publishIfReplenished(variantId, before, item.getAvailable());
     }
 
     private InventoryItem requireItem(UUID variantId) {

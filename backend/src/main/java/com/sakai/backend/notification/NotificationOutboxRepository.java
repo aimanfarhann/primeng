@@ -16,4 +16,6 @@ public interface NotificationOutboxRepository extends JpaRepository<Notification
     List<NotificationOutbox> findDue(@Param("now") Instant now, Pageable pageable);
 
     long countByStatus(NotificationStatus status);
+
+    long countByRecipientAndType(String recipient, String type);
 }

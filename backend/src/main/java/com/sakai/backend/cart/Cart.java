@@ -26,6 +26,9 @@ public class Cart extends BaseEntity {
     @Column(name = "expires_at")
     private Instant expiresAt;
 
+    @Column(name = "reminder_sent_at")
+    private Instant reminderSentAt;
+
     protected Cart() {
     }
 
@@ -69,5 +72,13 @@ public class Cart extends BaseEntity {
 
     public void setExpiresAt(Instant expiresAt) {
         this.expiresAt = expiresAt;
+    }
+
+    public Instant getReminderSentAt() {
+        return reminderSentAt;
+    }
+
+    public void setReminderSentAt(Instant reminderSentAt) {
+        this.reminderSentAt = reminderSentAt;
     }
 }

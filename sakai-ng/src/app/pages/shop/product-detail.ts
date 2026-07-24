@@ -1,10 +1,15 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterModule } from '@angular/router';
+import { MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
+import { InputTextModule } from 'primeng/inputtext';
 import { TagModule } from 'primeng/tag';
+import { AuthService } from '@/app/core/auth/auth.service';
 import { CatalogService } from '@/app/core/catalog/catalog.service';
 import { ProductDetail as ProductDetailModel, VariantResponse } from '@/app/core/catalog/catalog.models';
 import { CartService } from '@/app/core/cart/cart.service';
+import { RecoveryService } from '@/app/core/recovery/recovery.service';
 import { PricePipe } from '@/app/shared/price.pipe';
 import { StarRating } from '@/app/shared/star-rating';
 import { ProductReviews } from './product-reviews';
@@ -12,7 +17,7 @@ import { ProductReviews } from './product-reviews';
 @Component({
     selector: 'app-product-detail',
     standalone: true,
-    imports: [RouterModule, ButtonModule, TagModule, PricePipe, StarRating, ProductReviews],
+    imports: [FormsModule, RouterModule, ButtonModule, InputTextModule, TagModule, PricePipe, StarRating, ProductReviews],
     template: `
         <div class="min-h-screen bg-surface-50 dark:bg-surface-950">
             <header class="flex items-center justify-between px-6 py-4 bg-surface-0 dark:bg-surface-900 border-b border-surface-200 dark:border-surface-800">
@@ -72,12 +77,29 @@ import { ProductReviews } from './product-reviews';
                             }
                         </div>
 
-                        <div class="flex gap-3">
-                            <p-button label="Add to cart" icon="pi pi-shopping-cart" [disabled]="!selectedVariant()" [loading]="adding()" (onClick)="addToCart()" />
+                        <div class="flex gap-3 items-center flex-wrap">
+                            @if (selectedVariant() && selectedVariant()!.available > 0) {
+                                <p-button label="Add to cart" icon="pi pi-shopping-cart" [loading]="adding()" (onClick)="addToCart()" />
+                            } @else if (selectedVariant()) {
+                                @if (isLoggedIn()) {
+                                    <p-button label="Notify me when in stock" icon="pi pi-bell" [outlined]="true" (onClick)="notifyMe()" />
+                                } @else {
+                                    <input pInputText [(ngModel)]="notifyEmail" placeholder="Email for restock alert" />
+                                    <p-button label="Notify me" icon="pi pi-bell" [outlined]="true" [disabled]="!notifyEmail" (onClick)="notifyMe()" />
+                                }
+                            } @else {
+                                <p-button label="Add to cart" icon="pi pi-shopping-cart" [disabled]="true" />
+                            }
+                            @if (isLoggedIn() && selectedVariant()) {
+                                <p-button [icon]="wishlisted() ? 'pi pi-heart-fill' : 'pi pi-heart'" [rounded]="true" [text]="true" severity="danger" (onClick)="toggleWishlist()" />
+                            }
                             <a routerLink="/shop/cart"><p-button label="View cart" icon="pi pi-shopping-bag" [outlined]="true" /></a>
                         </div>
                         @if (added()) {
                             <div class="mt-3 text-green-600 dark:text-green-400"><i class="pi pi-check"></i> Added to cart.</div>
+                        }
+                        @if (notifySent()) {
+                            <div class="mt-3 text-green-600 dark:text-green-400"><i class="pi pi-check"></i> We'll email you when it's back in stock.</div>
                         }
                     </div>
                 </div>
@@ -93,6 +115,9 @@ import { ProductReviews } from './product-reviews';
 export class ProductDetail implements OnInit {
     private readonly catalog = inject(CatalogService);
     private readonly cart = inject(CartService);
+    private readonly recovery = inject(RecoveryService);
+    private readonly auth = inject(AuthService);
+    private readonly messages = inject(MessageService);
     private readonly route = inject(ActivatedRoute);
 
     readonly product = signal<ProductDetailModel | null>(null);
@@ -100,6 +125,9 @@ export class ProductDetail implements OnInit {
     readonly selectedAttrs = signal<Record<string, string>>({});
     readonly added = signal(false);
     readonly adding = signal(false);
+    readonly notifySent = signal(false);
+    readonly wishlistedIds = signal<Set<string>>(new Set());
+    notifyEmail = '';
 
     readonly attributeKeys = computed(() => {
         const variants = this.product()?.variants ?? [];
@@ -126,6 +154,47 @@ export class ProductDetail implements OnInit {
         return images.find((i) => i.primary)?.url ?? images[0]?.url ?? null;
     });
 
+    readonly wishlisted = computed(() => {
+        const variant = this.selectedVariant();
+        return variant ? this.wishlistedIds().has(variant.id) : false;
+    });
+
+    isLoggedIn(): boolean {
+        return this.auth.isAuthenticated();
+    }
+
+    notifyMe(): void {
+        const variant = this.selectedVariant();
+        if (!variant) {
+            return;
+        }
+        const email = this.isLoggedIn() ? undefined : this.notifyEmail.trim();
+        this.recovery.subscribeStockAlert(variant.id, email).subscribe(() => {
+            this.notifySent.set(true);
+            this.notifyEmail = '';
+        });
+    }
+
+    toggleWishlist(): void {
+        const variant = this.selectedVariant();
+        if (!variant) {
+            return;
+        }
+        const ids = new Set(this.wishlistedIds());
+        if (ids.has(variant.id)) {
+            this.recovery.removeFromWishlist(variant.id).subscribe(() => {
+                ids.delete(variant.id);
+                this.wishlistedIds.set(ids);
+            });
+        } else {
+            this.recovery.addToWishlist(variant.id).subscribe(() => {
+                ids.add(variant.id);
+                this.wishlistedIds.set(ids);
+                this.messages.add({ severity: 'success', summary: 'Saved to wishlist' });
+            });
+        }
+    }
+
     ngOnInit(): void {
         const slug = this.route.snapshot.paramMap.get('slug') ?? '';
         this.catalog.getBySlug(slug).subscribe({
@@ -135,6 +204,9 @@ export class ProductDetail implements OnInit {
             },
             error: () => this.loading.set(false)
         });
+        if (this.isLoggedIn()) {
+            this.recovery.wishlist().subscribe((items) => this.wishlistedIds.set(new Set(items.map((i) => i.variantId))));
+        }
     }
 
     attributeValues(attr: string): string[] {

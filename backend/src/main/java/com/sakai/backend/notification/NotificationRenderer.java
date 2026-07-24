@@ -37,6 +37,11 @@ public class NotificationRenderer {
             case "ORDER_SHIPPED" -> "order-shipped";
             case "ORDER_DELIVERED" -> "order-delivered";
             case "ORDER_REFUNDED" -> "order-refunded";
+            case "BACK_IN_STOCK" -> "back-in-stock";
+            case "ABANDONED_CART" -> "abandoned-cart";
+            case "RETURN_REQUESTED" -> "return-requested";
+            case "RETURN_APPROVED" -> "return-approved";
+            case "RETURN_REFUNDED" -> "return-refunded";
             default -> throw new IllegalArgumentException("Unknown notification type: " + type);
         };
     }
@@ -45,7 +50,12 @@ public class NotificationRenderer {
         StringBuilder sb = new StringBuilder();
         sb.append(p.get("heading")).append("\n\n");
         sb.append(p.get("intro")).append("\n\n");
-        sb.append("Order ").append(p.get("orderNumber")).append('\n');
+        if (p.get("productName") != null) {
+            sb.append(p.get("productName")).append('\n');
+        }
+        if (p.get("orderNumber") != null) {
+            sb.append("Order ").append(p.get("orderNumber")).append('\n');
+        }
         if (p.get("items") instanceof List<?> items) {
             for (Object item : items) {
                 if (item instanceof Map<?, ?> line) {
@@ -54,13 +64,15 @@ public class NotificationRenderer {
                 }
             }
         }
-        sb.append("Subtotal: ").append(p.get("subtotal")).append('\n');
-        if (p.get("discountTotal") != null) {
-            sb.append("Discount: -").append(p.get("discountTotal")).append('\n');
+        if (p.get("subtotal") != null) {
+            sb.append("Subtotal: ").append(p.get("subtotal")).append('\n');
+            if (p.get("discountTotal") != null) {
+                sb.append("Discount: -").append(p.get("discountTotal")).append('\n');
+            }
+            sb.append("Shipping: ").append(p.get("shippingTotal")).append('\n');
+            sb.append("Tax: ").append(p.get("taxTotal")).append('\n');
+            sb.append("Total: ").append(p.get("grandTotal")).append('\n');
         }
-        sb.append("Shipping: ").append(p.get("shippingTotal")).append('\n');
-        sb.append("Tax: ").append(p.get("taxTotal")).append('\n');
-        sb.append("Total: ").append(p.get("grandTotal")).append('\n');
         if (p.get("carrier") != null) {
             sb.append("\nCarrier: ").append(p.get("carrier"))
                     .append("   Tracking: ").append(p.get("trackingNumber")).append('\n');
@@ -68,8 +80,10 @@ public class NotificationRenderer {
         if (p.get("refundAmount") != null) {
             sb.append("\nRefund: ").append(p.get("refundAmount")).append('\n');
         }
-        if (p.get("lookupLink") != null) {
-            sb.append("\nTrack your order: ").append(p.get("lookupLink")).append('\n');
+        for (String key : new String[] {"link", "lookupLink"}) {
+            if (p.get(key) != null) {
+                sb.append('\n').append(p.get(key)).append('\n');
+            }
         }
         sb.append("\n— ").append(p.getOrDefault("storeName", "Sakai Store")).append('\n');
         return sb.toString();
