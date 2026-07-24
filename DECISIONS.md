@@ -28,3 +28,11 @@ Every place the code and spec conflicted, or the spec was ambiguous, with the re
 - **Money type:** `BigDecimal` with `columnDefinition="numeric(19,2)"` per spec; never `double`/`float`.
 - **Phase 0 test DB:** `BackendApplicationTests.contextLoads` needs a DB. Testcontainers is a Phase 1 deliverable, so this test is `@Disabled` in Phase 0 and re-enabled in Phase 1 against Testcontainers-PG. Phase 0 gate is a runtime check (login/logout/dashboard), not the test suite.
 - **Access token field name:** login response keeps `token` = access token (avoids frontend churn); refresh token is delivered only as an httpOnly cookie.
+
+## Phase 1 decisions
+
+- **Boot 4.1 autoconfig modules:** Flyway needs `spring-boot-starter-flyway` (bare `flyway-core` doesn't autoconfigure). springdoc **2.8.6** (built for Boot 3) was verified to work on Boot 4.1 / Spring 7 — `/v3/api-docs` and `/swagger-ui.html` both serve correctly.
+- **Testcontainers vs Docker Engine 29:** The bundled docker-java in Testcontainers **1.21.3 (latest)** cannot handshake with this machine's **Docker Engine 29.1.3** — every ping returns HTTP 400, via named pipe *and* a socat TCP bridge, regardless of `DOCKER_API_VERSION`. No newer Testcontainers exists. **Resolution:** `AbstractIntegrationTest` is a hybrid — it starts a Testcontainers Postgres when Docker is compatible (CI / standard envs, the spec's intent), and transparently falls back to the compose-managed `sakai_test` database when it isn't. Tests always run against **real PostgreSQL**, never H2. On a fresh clone the `sakai_test` DB is created by `docker/postgres/init/01-create-test-db.sql`; on an existing volume, `createdb sakai_test` once. Integration tests verified green via the fallback.
+- **Testcontainers BOM:** Boot 4.1 does not manage `org.testcontainers:*` core versions — imported `testcontainers-bom:1.21.3` explicitly.
+- **RFC 7807:** replaced the custom `ApiError` with Spring `ProblemDetail` (`application/problem+json`); the 401 entry point emits problem+json too.
+- **Mail health:** `management.health.mail.enabled=false` so MailHog being down never flips app health to DOWN in dev.

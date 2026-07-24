@@ -33,3 +33,32 @@ Running log of each phase: what was built, what passed, what was deferred, what 
 - Boot 4.1 splits autoconfig into modules: Flyway needs **`spring-boot-starter-flyway`** (bare `flyway-core` does not autoconfigure). Expect the same pattern for other integrations.
 
 **Phase 1 needs**: extend compose with MailHog; add springdoc, MapStruct, Testcontainers; convert errors to RFC 7807; `dev.sh` one-command up; re-enable the context test on Testcontainers.
+
+---
+
+## Phase 1 — Foundation gaps ✅
+
+**Built**
+- **docker-compose**: added MailHog (SMTP 1025, UI 8025) alongside Postgres; postgres init dir mounts `docker/postgres/init/01-create-test-db.sql` (creates `sakai_test` on fresh volumes).
+- **springdoc-openapi 2.8.6** (verified working on Boot 4.1/Spring 7): Swagger UI at `/swagger-ui.html`, docs at `/v3/api-docs`; `OpenApiConfig` adds a bearer-JWT scheme (Authorize button). Security permits the swagger paths.
+- **MapStruct 1.6.3** dependency + compiler `annotationProcessorPaths` (mappers written from Phase 3).
+- **Testcontainers** (BOM 1.21.3 imported; Boot 4 doesn't manage it): `AbstractIntegrationTest` hybrid base — Testcontainers Postgres when Docker is compatible, else compose `sakai_test` fallback. Re-enabled `BackendApplicationTests`; added `UserSeedingIntegrationTest`.
+- **RFC 7807**: `GlobalExceptionHandler` now returns `ProblemDetail`; deleted `ApiError`; 401 entry point emits `application/problem+json`. `spring.mvc.problemdetails.enabled=true`.
+- **Mail**: `spring-boot-starter-mail` + `spring.mail` → MailHog; `management.health.mail.enabled=false`.
+- **CORS**: already correct from Phase 0 (allowed origin localhost:4200, credentials). Verified.
+- **`dev.sh` + `dev.ps1`** one-command up (infra + backend + frontend). `.env.example` lists all vars.
+
+**Passed (gate)**
+- `docker compose up` → postgres (healthy) + mailhog (8025→200).
+- `GET /actuator/health` → `UP`.
+- Angular serves at 4200 and reaches API (login from :4200 origin → 200 with `Access-Control-Allow-Origin`).
+- Swagger UI `/swagger-ui/index.html` → 200; `/v3/api-docs` → 200.
+- Integration tests green against **real PostgreSQL**: `BackendApplicationTests` + `UserSeedingIntegrationTest` (2/2, `mvnw test` BUILD SUCCESS).
+
+**Deferred / notes**
+- Testcontainers can't handshake with local Docker Engine 29 (docker-java 400s) → documented hybrid fallback (DECISIONS Phase 1). Standard/CI Docker uses Testcontainers directly.
+- Frontend 401→refresh-retry interceptor still Phase 2.
+
+**Gotcha**: capture real mvnw exit codes — `./mvnw … | tail` masks failures with tail's exit 0.
+
+**Phase 2 needs**: registration endpoint + UI, `@EnableMethodSecurity` + `@PreAuthorize` on admin routes, refresh-retry interceptor (frontend), password reset via MailHog, login rate limiting, address book CRUD.

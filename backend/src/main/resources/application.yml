@@ -25,8 +25,29 @@ spring:
   jackson:
     time-zone: Asia/Kuala_Lumpur
 
+  mail:
+    host: ${MAIL_HOST:localhost}
+    port: ${MAIL_PORT:1025}
+    properties:
+      mail:
+        smtp:
+          auth: false
+          starttls:
+            enable: false
+
+  mvc:
+    problemdetails:
+      enabled: true
+
 server:
   port: 8080
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+    operations-sorter: method
+  api-docs:
+    path: /v3/api-docs
 
 # Application-specific configuration.
 app:
@@ -46,6 +67,9 @@ management:
     web:
       exposure:
         include: health,info
+  health:
+    mail:
+      enabled: false
 
 logging:
   level:
