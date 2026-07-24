@@ -28,6 +28,13 @@ export class AppMenu {
                 items: [{ label: 'Dashboard', icon: 'pi pi-fw pi-home', routerLink: ['/'] }]
             },
             {
+                label: 'Store',
+                items: [
+                    { label: 'Storefront', icon: 'pi pi-fw pi-shopping-bag', routerLink: ['/shop'] },
+                    { label: 'Products (Admin)', icon: 'pi pi-fw pi-box', routerLink: ['/admin/products'] }
+                ]
+            },
+            {
                 label: 'UI Components',
                 items: [
                     { label: 'Form Layout', icon: 'pi pi-fw pi-id-card', routerLink: ['/uikit/formlayout'] },

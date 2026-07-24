@@ -1,0 +1,147 @@
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { ActivatedRoute, RouterModule } from '@angular/router';
+import { ButtonModule } from 'primeng/button';
+import { TagModule } from 'primeng/tag';
+import { CatalogService } from '@/app/core/catalog/catalog.service';
+import { ProductDetail as ProductDetailModel, VariantResponse } from '@/app/core/catalog/catalog.models';
+import { PricePipe } from '@/app/shared/price.pipe';
+
+@Component({
+    selector: 'app-product-detail',
+    standalone: true,
+    imports: [RouterModule, ButtonModule, TagModule, PricePipe],
+    template: `
+        <div class="min-h-screen bg-surface-50 dark:bg-surface-950">
+            <header class="flex items-center justify-between px-6 py-4 bg-surface-0 dark:bg-surface-900 border-b border-surface-200 dark:border-surface-800">
+                <a routerLink="/shop" class="text-2xl font-bold text-primary">Sakai Shop</a>
+                <a routerLink="/shop" class="text-muted-color hover:text-primary"><i class="pi pi-arrow-left"></i> Back to shop</a>
+            </header>
+
+            @if (loading()) {
+                <div class="max-w-6xl mx-auto p-6"><div class="card h-96 animate-pulse"></div></div>
+            } @else if (product(); as p) {
+                <div class="max-w-6xl mx-auto p-6 grid grid-cols-1 md:grid-cols-2 gap-8">
+                    <div class="card aspect-square flex items-center justify-center overflow-hidden">
+                        @if (currentImage()) {
+                            <img [src]="currentImage()" [alt]="p.name" class="w-full h-full object-cover rounded-border" />
+                        } @else {
+                            <i class="pi pi-image text-6xl text-muted-color"></i>
+                        }
+                    </div>
+
+                    <div>
+                        <span class="text-muted-color">{{ p.brand }}</span>
+                        <h1 class="text-3xl font-bold mb-2">{{ p.name }}</h1>
+                        @if (p.categoryName) {
+                            <p-tag [value]="p.categoryName" severity="secondary" styleClass="mb-4" />
+                        }
+                        <div class="text-3xl font-semibold text-primary my-4">{{ (selectedVariant()?.price ?? p.minPrice) | price }}</div>
+                        <p class="text-muted-color mb-6">{{ p.description }}</p>
+
+                        @for (attr of attributeKeys(); track attr) {
+                            <div class="mb-4">
+                                <label class="block text-sm font-medium mb-2">{{ attr }}</label>
+                                <div class="flex flex-wrap gap-2">
+                                    @for (value of attributeValues(attr); track value) {
+                                        <button
+                                            type="button"
+                                            class="px-4 py-2 rounded-border border transition-colors"
+                                            [class.border-primary]="selectedAttrs()[attr] === value"
+                                            [class.bg-primary]="selectedAttrs()[attr] === value"
+                                            [class.text-primary-contrast]="selectedAttrs()[attr] === value"
+                                            [class.border-surface-300]="selectedAttrs()[attr] !== value"
+                                            (click)="selectAttr(attr, value)"
+                                        >
+                                            {{ value }}
+                                        </button>
+                                    }
+                                </div>
+                            </div>
+                        }
+
+                        <div class="flex items-center gap-3 my-4">
+                            @if (selectedVariant()) {
+                                <p-tag value="Available" severity="success" icon="pi pi-check" />
+                                <span class="text-muted-color text-sm">SKU: {{ selectedVariant()?.sku }}</span>
+                            } @else {
+                                <p-tag value="Select options" severity="warn" />
+                            }
+                        </div>
+
+                        <p-button label="Add to cart" icon="pi pi-shopping-cart" styleClass="w-full md:w-auto" [disabled]="!selectedVariant()" (onClick)="addToCart()" />
+                        @if (added()) {
+                            <div class="mt-3 text-green-600 dark:text-green-400"><i class="pi pi-check"></i> Added — full cart arrives with checkout.</div>
+                        }
+                    </div>
+                </div>
+            } @else {
+                <div class="max-w-6xl mx-auto p-6"><div class="card text-center py-16 text-muted-color">Product not found. <a routerLink="/shop" class="text-primary">Back to shop</a></div></div>
+            }
+        </div>
+    `
+})
+export class ProductDetail implements OnInit {
+    private readonly catalog = inject(CatalogService);
+    private readonly route = inject(ActivatedRoute);
+
+    readonly product = signal<ProductDetailModel | null>(null);
+    readonly loading = signal(true);
+    readonly selectedAttrs = signal<Record<string, string>>({});
+    readonly added = signal(false);
+
+    readonly attributeKeys = computed(() => {
+        const variants = this.product()?.variants ?? [];
+        const keys = new Set<string>();
+        variants.forEach((v) => Object.keys(v.attributes ?? {}).forEach((k) => keys.add(k)));
+        return [...keys];
+    });
+
+    readonly selectedVariant = computed<VariantResponse | null>(() => {
+        const variants = this.product()?.variants ?? [];
+        const selected = this.selectedAttrs();
+        const keys = this.attributeKeys();
+        if (keys.length === 0) {
+            return variants[0] ?? null;
+        }
+        if (keys.some((k) => !selected[k])) {
+            return null;
+        }
+        return variants.find((v) => keys.every((k) => v.attributes[k] === selected[k])) ?? null;
+    });
+
+    readonly currentImage = computed(() => {
+        const images = this.product()?.images ?? [];
+        return images.find((i) => i.primary)?.url ?? images[0]?.url ?? null;
+    });
+
+    ngOnInit(): void {
+        const slug = this.route.snapshot.paramMap.get('slug') ?? '';
+        this.catalog.getBySlug(slug).subscribe({
+            next: (product) => {
+                this.product.set(product);
+                this.loading.set(false);
+            },
+            error: () => this.loading.set(false)
+        });
+    }
+
+    attributeValues(attr: string): string[] {
+        const values = new Set<string>();
+        (this.product()?.variants ?? []).forEach((v) => {
+            if (v.attributes[attr]) {
+                values.add(v.attributes[attr]);
+            }
+        });
+        return [...values];
+    }
+
+    selectAttr(attr: string, value: string): void {
+        this.selectedAttrs.update((current) => ({ ...current, [attr]: value }));
+        this.added.set(false);
+    }
+
+    addToCart(): void {
+        // Cart integration lands in Phase 4; this confirms the selection for now.
+        this.added.set(true);
+    }
+}

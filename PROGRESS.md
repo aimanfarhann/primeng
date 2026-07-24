@@ -92,3 +92,29 @@ Running log of each phase: what was built, what passed, what was deferred, what 
 - Jackson: Boot 4 ships **Jackson 3** (`tools.jackson`); no `com.fasterxml…ObjectMapper` bean (jjwt pulls Jackson 2 transitively). Tests use a local mapper.
 
 **Phase 3 needs**: catalog entities (Category/Product/ProductVariant/ProductImage) + migration, admin CRUD, public browse/detail with filter+sort+pagination, MapStruct mappers, seed 40 products, storefront UI (DataView + filters), variant picker.
+
+---
+
+## Phase 3 — Catalog ✅
+
+**Built (backend)**
+- Flyway `V3__catalog.sql`: categories, products (+ denormalised `min_price`), product_variants (`attributes` **jsonb**), product_images.
+- Entities: `Category`, `Product`, `ProductVariant` (JSONB via `@JdbcTypeCode(SqlTypes.JSON)`), `ProductImage`, `ProductStatus`. Reference-by-UUID style (no JPA collections). `CatalogMapper` (**MapStruct**) for entity→DTO.
+- `CategoryService` + `ProductService`: admin CRUD for products/variants/images, slug generation, `min_price` recompute, ACTIVE-only public browse.
+- Public API: `GET /api/products` (q, categorySlug, minPrice, maxPrice, sort, page/size), `GET /api/products/{slug}`, `GET /api/categories`. Admin: `/api/admin/products` (+ `/variants`, `/images`), `/api/admin/categories`. Public GET permitted in security.
+- `CatalogSeeder`: 5 categories, **40 products, 149 variants** on empty catalog.
+
+**Built (frontend)**
+- `core/catalog` service + models; `shared/price.pipe.ts` (single MYR `RM 1,234.56` pipe); `core/auth/admin.guard.ts`.
+- Storefront (public, minimal chrome): `pages/shop/product-list` (search + category + price + sort + paginator) and `pages/shop/product-detail` (variant picker, gallery, stock/availability).
+- Admin: `pages/admin/admin-products` (lazy table + create/edit dialog with variant rows). Routes + menu ("Store" group).
+
+**Passed (gate)**
+- `CatalogIntegrationTest` (real Postgres) **2/2**: admin product + 6 variants → storefront-visible; filter/sort/pagination.
+- Browser E2E (`scratchpad/e2e-phase3.mjs`) **9/9**: created a product with 6 variants **through the admin UI**, verified in admin table, on storefront search, detail shows 6 colour options, catalogue lists (42), price sort reorders, pagination advances.
+
+**Deferred**
+- Image upload is currently by **URL** (`POST /images` JSON). Real multipart upload + magic-byte validation + controller-served files → Phase 7.
+- Add-to-cart button on detail is a placeholder confirmation → wired in Phase 4.
+
+**Phase 4 needs**: Cart/CartItem, guest carts (session token), merge-on-login, InventoryItem/StockMovement, 15-min reservation + scheduled release job, optimistic-lock reservation with retry + the 20-thread concurrency test, cart merge test.

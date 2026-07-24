@@ -1,0 +1,179 @@
+import { Component, OnInit, inject, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { Router, RouterModule } from '@angular/router';
+import { ButtonModule } from 'primeng/button';
+import { InputNumberModule } from 'primeng/inputnumber';
+import { InputTextModule } from 'primeng/inputtext';
+import { PaginatorModule, PaginatorState } from 'primeng/paginator';
+import { SelectModule } from 'primeng/select';
+import { TagModule } from 'primeng/tag';
+import { AuthService } from '@/app/core/auth/auth.service';
+import { CatalogService } from '@/app/core/catalog/catalog.service';
+import { CategoryResponse, ProductSummary } from '@/app/core/catalog/catalog.models';
+import { PricePipe } from '@/app/shared/price.pipe';
+
+@Component({
+    selector: 'app-product-list',
+    standalone: true,
+    imports: [FormsModule, RouterModule, ButtonModule, InputTextModule, InputNumberModule, SelectModule, PaginatorModule, TagModule, PricePipe],
+    template: `
+        <div class="min-h-screen bg-surface-50 dark:bg-surface-950">
+            <!-- Storefront header (minimal chrome) -->
+            <header class="flex items-center justify-between px-6 py-4 bg-surface-0 dark:bg-surface-900 border-b border-surface-200 dark:border-surface-800">
+                <a routerLink="/shop" class="text-2xl font-bold text-primary">Sakai Shop</a>
+                <div class="flex items-center gap-3">
+                    <a routerLink="/" class="text-muted-color hover:text-primary"><i class="pi pi-th-large"></i> Dashboard</a>
+                    @if (authService.isAuthenticated()) {
+                        <span class="text-muted-color">Hi, {{ authService.currentUser()?.name }}</span>
+                    } @else {
+                        <a routerLink="/auth/login"><p-button label="Sign in" icon="pi pi-user" size="small" [outlined]="true" /></a>
+                    }
+                </div>
+            </header>
+
+            <div class="flex flex-col lg:flex-row gap-6 p-6 max-w-7xl mx-auto">
+                <!-- Filter sidebar -->
+                <aside class="w-full lg:w-72 shrink-0">
+                    <div class="card">
+                        <h3 class="font-semibold mb-4">Filters</h3>
+                        <label class="block text-sm font-medium mb-1">Search</label>
+                        <input pInputText class="w-full mb-4" placeholder="Search products…" [(ngModel)]="search" (keyup.enter)="applyFilters()" />
+
+                        <label class="block text-sm font-medium mb-1">Category</label>
+                        <p-select class="w-full mb-4" [options]="categoryOptions()" [(ngModel)]="selectedCategory" placeholder="All categories" [showClear]="true" (onChange)="applyFilters()" optionLabel="label" optionValue="value" appendTo="body" styleClass="w-full"></p-select>
+
+                        <label class="block text-sm font-medium mb-1">Price range (RM)</label>
+                        <div class="flex items-center gap-2 mb-4">
+                            <p-inputnumber [(ngModel)]="minPrice" placeholder="Min" [min]="0" styleClass="w-full" />
+                            <span>–</span>
+                            <p-inputnumber [(ngModel)]="maxPrice" placeholder="Max" [min]="0" styleClass="w-full" />
+                        </div>
+
+                        <p-button label="Apply" icon="pi pi-filter" styleClass="w-full mb-2" (onClick)="applyFilters()" />
+                        <p-button label="Reset" icon="pi pi-times" [text]="true" styleClass="w-full" (onClick)="reset()" />
+                    </div>
+                </aside>
+
+                <!-- Product grid -->
+                <main class="flex-1">
+                    <div class="flex items-center justify-between mb-4">
+                        <span class="text-muted-color">{{ totalElements() }} products</span>
+                        <p-select [options]="sortOptions" [(ngModel)]="sort" (onChange)="applyFilters()" optionLabel="label" optionValue="value" appendTo="body"></p-select>
+                    </div>
+
+                    @if (loading()) {
+                        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
+                            @for (i of [1,2,3,4,5,6]; track i) {
+                                <div class="card animate-pulse h-72"></div>
+                            }
+                        </div>
+                    } @else if (products().length === 0) {
+                        <div class="card text-center text-muted-color py-16">
+                            <i class="pi pi-inbox text-4xl mb-3 block"></i>
+                            No products match your filters.
+                        </div>
+                    } @else {
+                        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
+                            @for (product of products(); track product.id) {
+                                <div class="card flex flex-col cursor-pointer hover:shadow-lg transition-shadow" (click)="open(product)">
+                                    <div class="aspect-square rounded-border overflow-hidden bg-surface-100 dark:bg-surface-800 mb-3 flex items-center justify-center">
+                                        @if (product.primaryImageUrl) {
+                                            <img [src]="product.primaryImageUrl" [alt]="product.name" class="w-full h-full object-cover" />
+                                        } @else {
+                                            <i class="pi pi-image text-4xl text-muted-color"></i>
+                                        }
+                                    </div>
+                                    <span class="text-xs text-muted-color">{{ product.brand }}</span>
+                                    <span class="font-medium mb-2 line-clamp-2">{{ product.name }}</span>
+                                    <div class="mt-auto flex items-center justify-between">
+                                        <span class="text-lg font-semibold text-primary">{{ product.minPrice | price }}</span>
+                                        <p-button label="View" size="small" (onClick)="open(product); $event.stopPropagation()" />
+                                    </div>
+                                </div>
+                            }
+                        </div>
+
+                        <p-paginator [rows]="size" [totalRecords]="totalElements()" [first]="page() * size" (onPageChange)="onPage($event)" styleClass="mt-6" />
+                    }
+                </main>
+            </div>
+        </div>
+    `
+})
+export class ProductList implements OnInit {
+    private readonly catalog = inject(CatalogService);
+    private readonly router = inject(Router);
+    readonly authService = inject(AuthService);
+
+    readonly products = signal<ProductSummary[]>([]);
+    readonly totalElements = signal(0);
+    readonly loading = signal(false);
+    readonly page = signal(0);
+    readonly size = 12;
+    readonly categoryOptions = signal<{ label: string; value: string }[]>([]);
+
+    search = '';
+    selectedCategory: string | null = null;
+    minPrice: number | null = null;
+    maxPrice: number | null = null;
+    sort = 'createdAt,desc';
+
+    readonly sortOptions = [
+        { label: 'Newest', value: 'createdAt,desc' },
+        { label: 'Price: low to high', value: 'minPrice,asc' },
+        { label: 'Price: high to low', value: 'minPrice,desc' },
+        { label: 'Name: A–Z', value: 'name,asc' }
+    ];
+
+    ngOnInit(): void {
+        this.catalog.categories().subscribe((categories: CategoryResponse[]) => {
+            this.categoryOptions.set(categories.map((c) => ({ label: c.name, value: c.slug })));
+        });
+        this.load();
+    }
+
+    applyFilters(): void {
+        this.page.set(0);
+        this.load();
+    }
+
+    reset(): void {
+        this.search = '';
+        this.selectedCategory = null;
+        this.minPrice = null;
+        this.maxPrice = null;
+        this.sort = 'createdAt,desc';
+        this.applyFilters();
+    }
+
+    onPage(event: PaginatorState): void {
+        this.page.set(event.page ?? 0);
+        this.load();
+    }
+
+    open(product: ProductSummary): void {
+        this.router.navigate(['/shop', product.slug]);
+    }
+
+    private load(): void {
+        this.loading.set(true);
+        this.catalog
+            .browse({
+                q: this.search || undefined,
+                categorySlug: this.selectedCategory || undefined,
+                minPrice: this.minPrice ?? undefined,
+                maxPrice: this.maxPrice ?? undefined,
+                page: this.page(),
+                size: this.size,
+                sort: this.sort
+            })
+            .subscribe({
+                next: (result) => {
+                    this.products.set(result.content);
+                    this.totalElements.set(result.totalElements);
+                    this.loading.set(false);
+                },
+                error: () => this.loading.set(false)
+            });
+    }
+}

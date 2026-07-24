@@ -45,3 +45,13 @@ Every place the code and spec conflicted, or the spec was ambiguous, with the re
 - **Boot 4 test annotation moves:** `@AutoConfigureMockMvc` is now `org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc` (was `…test.autoconfigure.web.servlet`).
 - **Admin authorization** uses method-level `@PreAuthorize("hasRole('ADMIN')")` (per spec 5.9), not a URL role matcher; the filter chain only requires authentication for `/api/admin/**`.
 - **Password reset tokens** stored as raw 256-bit hex, single-use, 30-min TTL. `forgot-password` always returns 200 (no account enumeration).
+
+## Phase 3 decisions
+
+- **Catalog associations:** entities reference each other by raw `UUID` (e.g. `ProductVariant.productId`), not JPA `@ManyToOne`/`@OneToMany` — consistent with the codebase style; variants/images are managed via their repositories, with DB `ON DELETE CASCADE`.
+- **Denormalised `Product.min_price`:** the lowest active-variant price is stored on the product and recomputed by `ProductService` on variant changes, so storefront filter *and* sort by price are single-column operations (avoids join/subquery gymnastics on a one-to-many).
+- **Postgres null-parameter typing:** `lower(concat('%', :q, '%'))` with a **null** `:q` makes Postgres infer `bytea` (→ `function lower(bytea) does not exist`). Fixed by passing `""` (never null) for the search term and dropping the `:q is null` branch.
+- **MapStruct** is used for catalog entity→DTO mappings (`CatalogMapper`); composite responses (product detail/summary) are assembled in the service. Elsewhere the codebase uses static factory methods — both coexist.
+- **Storefront layout:** public storefront pages (`/shop`, `/shop/:slug`) are full-page standalone components with minimal chrome (own header, no Sakai sidebar), per spec. Admin catalog lives inside the Sakai shell under `authGuard` + `adminGuard`.
+- **Image handling (Phase 3):** images added by URL via `POST /api/admin/products/{id}/images`. Real multipart upload with magic-byte validation and controller-served storage is deferred to Phase 7 (hardening), where the spec places upload validation.
+- **Jackson 3 in tests:** integration tests use a local `com.fasterxml…ObjectMapper` (Jackson 2 via jjwt) since Boot 4 exposes only a Jackson 3 mapper bean.
