@@ -35,6 +35,8 @@ export interface OrderAdminDetail {
     currency: string;
     couponCode: string | null;
     placedAt: string | null;
+    carrier: string | null;
+    trackingNumber: string | null;
     items: { sku: string; productName: string; attributes: Record<string, string>; unitPrice: number; quantity: number; lineTotal: number }[];
     history: StatusHistoryEntry[];
     allowedTransitions: string[];
@@ -57,8 +59,8 @@ export class OrderAdminService {
         return this.http.get<OrderAdminDetail>(`${this.api}/${orderNumber}`);
     }
 
-    transition(orderNumber: string, targetStatus: string, reason?: string): Observable<OrderAdminDetail> {
-        return this.http.post<OrderAdminDetail>(`${this.api}/${orderNumber}/transition`, { targetStatus, reason });
+    transition(orderNumber: string, targetStatus: string, reason?: string, carrier?: string, trackingNumber?: string): Observable<OrderAdminDetail> {
+        return this.http.post<OrderAdminDetail>(`${this.api}/${orderNumber}/transition`, { targetStatus, reason, carrier, trackingNumber });
     }
 
     refund(orderNumber: string, restock: boolean, reason: string): Observable<OrderAdminDetail> {

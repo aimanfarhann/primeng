@@ -82,10 +82,14 @@ class AdminOrderIntegrationTest extends AbstractIntegrationTest {
     }
 
     private JsonNode transition(String adminToken, String orderNumber, String target, int expect) throws Exception {
+        // SHIPPED requires carrier + tracking (Phase 10 shipment tracking).
+        String body = "SHIPPED".equals(target)
+                ? "{\"targetStatus\":\"SHIPPED\",\"carrier\":\"PosLaju\",\"trackingNumber\":\"PL123456789MY\"}"
+                : "{\"targetStatus\":\"" + target + "\"}";
         MvcResult r = mockMvc.perform(post("/api/admin/orders/" + orderNumber + "/transition")
                         .header("Authorization", "Bearer " + adminToken)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"targetStatus\":\"" + target + "\"}"))
+                        .content(body))
                 .andExpect(status().is(expect)).andReturn();
         return expect < 300 ? objectMapper.readTree(r.getResponse().getContentAsString()) : null;
     }

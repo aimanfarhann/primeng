@@ -62,10 +62,24 @@ public class OrderAdminService {
     }
 
     @Transactional
-    public OrderAdminDetail transition(String orderNumber, OrderStatus target, String changedBy, String reason) {
+    public OrderAdminDetail transition(String orderNumber, OrderStatus target, String changedBy, String reason,
+                                       String carrier, String trackingNumber) {
         Order order = require(orderNumber);
+        if (target == OrderStatus.SHIPPED) {
+            if (isBlank(carrier) || isBlank(trackingNumber)) {
+                throw new BadRequestException("Carrier and tracking number are required to mark an order shipped");
+            }
+            // Set before the transition so the SHIPPED email (fired by the transition event) sees them.
+            order.setCarrier(carrier.trim());
+            order.setTrackingNumber(trackingNumber.trim());
+            orderRepository.save(order);
+        }
         stateMachine.transition(order, target, changedBy, reason); // throws 409 on illegal
         return toDetail(order);
+    }
+
+    private boolean isBlank(String value) {
+        return value == null || value.isBlank();
     }
 
     /**
@@ -126,7 +140,8 @@ public class OrderAdminService {
         return new OrderAdminDetail(order.getId(), order.getOrderNumber(), order.getCustomerEmail(),
                 order.getStatus().name(), paymentStatus, order.getSubtotal(), order.getDiscountTotal(),
                 order.getShippingTotal(), order.getTaxTotal(), order.getGrandTotal(), order.getCurrency(),
-                order.getCouponCode(), order.getPlacedAt(), items, history, allowed);
+                order.getCouponCode(), order.getPlacedAt(), order.getCarrier(), order.getTrackingNumber(),
+                items, history, allowed);
     }
 
     private Order require(String orderNumber) {

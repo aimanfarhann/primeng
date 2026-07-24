@@ -250,3 +250,21 @@ Running log of each phase: what was built, what passed, what was deferred, what 
 - **No regression with provider=mock**: `CheckoutIntegrationTest` (mock webhook 5×-replay / fail / bad-sig 401) green after the controller's raw-body change.
 - **Live fail-fast**: booting with `APP_PAYMENT_PROVIDER=billplz` and blank creds aborts context refresh with `IllegalStateException: app.payment.provider=billplz but BILLPLZ_API_KEY is not set` (exit 1).
 - Real sandbox credentials are not present in `.env`, so the live checklist was not executed; the checklist document describes the end-to-end steps for when they are.
+
+---
+
+# SPEC-3 — Storefront & Operations
+
+## Phase 10 — Notifications, shipment tracking, guest lookup ✅
+
+**Built (backend)**
+- **Persistent outbox** (`NotificationOutbox`, migration V6, jsonb payload): `NotificationService.enqueue` writes a row in the caller's transaction (MANDATORY) so a queued email commits with its business event — a dead email never rolls back an order. `OutboxDrainJob` (@Scheduled) claims due PENDING rows via an optimistic-lock compare-and-set (concurrency-safe), renders + sends **outside** any transaction (no DB lock during SMTP), then marks SENT / retries with exponential backoff (1→2→4→8 min) / FAILED after 5 attempts.
+- **Transactional emails hooked to the state machine**: `OrderStateMachine` publishes an in-transaction `OrderTransitionedEvent`; `OrderEmailListener` maps AWAITING_PAYMENT→placed, PAID→confirmed, SHIPPED→shipped, DELIVERED→delivered, REFUNDED→refunded and enqueues each. Thymeleaf HTML templates (shared fragments) + a plain-text alternative built from the same payload.
+- **Shipment tracking**: `carrier` + `trackingNumber` on Order (V6); the admin transition to SHIPPED **requires both** (400 otherwise), set before the transition so the shipped email carries them.
+- **Guest order lookup**: `POST /api/orders/lookup` returns the order only when order number AND email match, else 404 (never reveals which was wrong). Rate limited 10/IP/15 min (`OrderLookupRateLimiter`). Public; permitted in SecurityConfig.
+
+**Built (frontend)**: admin transition dialog collects carrier + tracking for SHIPPED (Apply disabled until both present) and shows shipment info; public `/shop/track` "Track my order" page; carrier/tracking on `OrderResponse`. Guest confirmation email carries the `/shop/track?order=…` link.
+
+**Passed (gate)**
+- Integration: `NotificationOutboxIntegrationTest` (send fails → PENDING + backoff + attempt counted → later attempt SENT); `GuestOrderLookupIntegrationTest` (match→200, wrong email→404, wrong order→404). `AdminOrderIntegrationTest` updated for SHIPPED-with-tracking. Suite 51 green, coverage met.
+- **Live (containerized + MailHog)**: placing+paying produced **Order received** + **Payment received** emails with correct totals; shipping (carrier+tracking) produced **has shipped** email containing tracking `PL987654321MY`. **MailHog killed mid-flow**: order still committed PAID, both outbox rows PENDING (attempts=1, "Mail server connection failed."); MailHog restored → drain delivered both (SENT) and they landed in MailHog.

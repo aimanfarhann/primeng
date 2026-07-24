@@ -42,12 +42,15 @@ public final class AdminOrderDtos {
             String currency,
             String couponCode,
             Instant placedAt,
+            String carrier,
+            String trackingNumber,
             List<OrderItemLine> items,
             List<StatusHistoryEntry> history,
             List<String> allowedTransitions) {
     }
 
-    public record TransitionRequest(@NotBlank String targetStatus, String reason) {
+    public record TransitionRequest(@NotBlank String targetStatus, String reason,
+                                    String carrier, String trackingNumber) {
     }
 
     /** Refund options: whether to return ordered quantities to stock, and a reason for the audit trail. */

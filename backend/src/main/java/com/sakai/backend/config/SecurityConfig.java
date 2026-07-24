@@ -59,6 +59,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/products", "/api/products/**", "/api/categories").permitAll()
                         .requestMatchers("/api/cart", "/api/cart/**").permitAll() // guests use X-Cart-Session
                         .requestMatchers("/api/checkout/**", "/api/orders").permitAll() // guest checkout
+                        .requestMatchers(HttpMethod.POST, "/api/orders/lookup").permitAll() // guest order lookup
                         .requestMatchers("/api/webhooks/**", "/mock-gateway/**").permitAll() // signature-verified
                         .requestMatchers(HttpMethod.GET, "/api/payments/*/status").permitAll()
                         .anyRequest().authenticated())

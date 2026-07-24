@@ -15,6 +15,7 @@ import { Checkout } from './app/pages/shop/checkout';
 import { OrderConfirmation } from './app/pages/shop/order-confirmation';
 import { ProductDetail } from './app/pages/shop/product-detail';
 import { ProductList } from './app/pages/shop/product-list';
+import { TrackOrder } from './app/pages/shop/track-order';
 
 export const appRoutes: Routes = [
     {
@@ -37,6 +38,7 @@ export const appRoutes: Routes = [
     { path: 'shop/cart', component: Cart },
     { path: 'shop/checkout', component: Checkout },
     { path: 'shop/order/:orderNumber', component: OrderConfirmation },
+    { path: 'shop/track', component: TrackOrder },
     { path: 'shop/:slug', component: ProductDetail },
     { path: 'landing', component: Landing },
     { path: 'notfound', component: Notfound },

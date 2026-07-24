@@ -47,7 +47,7 @@ public class AdminOrderController {
                                        @Valid @RequestBody TransitionRequest request,
                                        Authentication authentication) {
         return orderAdminService.transition(orderNumber, parseStatus(request.targetStatus()),
-                authentication.getName(), request.reason());
+                authentication.getName(), request.reason(), request.carrier(), request.trackingNumber());
     }
 
     @PostMapping("/{orderNumber}/refund")

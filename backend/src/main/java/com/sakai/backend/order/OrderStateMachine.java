@@ -4,6 +4,7 @@ import java.util.EnumMap;
 import java.util.EnumSet;
 import java.util.Map;
 import java.util.Set;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -28,10 +29,13 @@ public class OrderStateMachine {
 
     private final OrderRepository orderRepository;
     private final OrderStatusHistoryRepository historyRepository;
+    private final ApplicationEventPublisher eventPublisher;
 
-    public OrderStateMachine(OrderRepository orderRepository, OrderStatusHistoryRepository historyRepository) {
+    public OrderStateMachine(OrderRepository orderRepository, OrderStatusHistoryRepository historyRepository,
+                             ApplicationEventPublisher eventPublisher) {
         this.orderRepository = orderRepository;
         this.historyRepository = historyRepository;
+        this.eventPublisher = eventPublisher;
     }
 
     public boolean canTransition(OrderStatus from, OrderStatus to) {
@@ -51,6 +55,9 @@ public class OrderStateMachine {
         order.applyStatus(target);
         orderRepository.save(order);
         historyRepository.save(new OrderStatusHistory(order.getId(), from, target, changedBy, reason));
+        // Synchronous, in-transaction: notification hooks enqueue an outbox row that
+        // commits with this transition (a dead email never rolls back the order).
+        eventPublisher.publishEvent(new OrderTransitionedEvent(order.getId(), from, target));
         return order;
     }
 

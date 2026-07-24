@@ -43,5 +43,9 @@ public abstract class AbstractIntegrationTest {
             registry.add("spring.datasource.username", () -> System.getProperty("it.datasource.username", "sakai"));
             registry.add("spring.datasource.password", () -> System.getProperty("it.datasource.password", "sakai"));
         }
+        // Effectively disable the scheduled outbox drain in tests so it never races
+        // tests that drive the drain manually; tests fire drain()/processOne() directly.
+        registry.add("app.notifications.drain-initial-delay-ms", () -> "3600000");
+        registry.add("app.notifications.drain-interval-ms", () -> "3600000");
     }
 }

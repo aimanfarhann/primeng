@@ -77,6 +77,8 @@ public final class CheckoutDtos {
             String currency,
             String couponCode,
             Instant placedAt,
+            String carrier,
+            String trackingNumber,
             List<OrderItemResponse> items,
             String paymentRedirectUrl) {
     }

@@ -68,6 +68,12 @@ public class Order extends BaseEntity {
     @Column(length = 1000)
     private String notes;
 
+    @Column(length = 64)
+    private String carrier;
+
+    @Column(name = "tracking_number", length = 128)
+    private String trackingNumber;
+
     protected Order() {
     }
 
@@ -81,6 +87,22 @@ public class Order extends BaseEntity {
     /** Only the order state machine should call this. */
     void applyStatus(OrderStatus newStatus) {
         this.status = newStatus;
+    }
+
+    public String getCarrier() {
+        return carrier;
+    }
+
+    public void setCarrier(String carrier) {
+        this.carrier = carrier;
+    }
+
+    public String getTrackingNumber() {
+        return trackingNumber;
+    }
+
+    public void setTrackingNumber(String trackingNumber) {
+        this.trackingNumber = trackingNumber;
     }
 
     public String getOrderNumber() {

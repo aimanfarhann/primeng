@@ -83,6 +83,10 @@ app:
     from: ${APP_MAIL_FROM:no-reply@sakai.dev}
   frontend:
     base-url: ${APP_FRONTEND_BASE_URL:http://localhost:4200}
+  notifications:
+    store-name: ${APP_STORE_NAME:Sakai Store}    # shown in transactional email templates
+    drain-interval-ms: 15000                      # outbox drain sweep
+    drain-initial-delay-ms: 5000
 
 management:
   endpoints:

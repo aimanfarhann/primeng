@@ -233,8 +233,8 @@ public class CheckoutService {
                 .toList();
         return new OrderResponse(order.getOrderNumber(), order.getStatus().name(), order.getCustomerEmail(),
                 order.getSubtotal(), order.getDiscountTotal(), order.getShippingTotal(), order.getTaxTotal(),
-                order.getGrandTotal(), order.getCurrency(), order.getCouponCode(), order.getPlacedAt(), items,
-                paymentRedirectUrl);
+                order.getGrandTotal(), order.getCurrency(), order.getCouponCode(), order.getPlacedAt(),
+                order.getCarrier(), order.getTrackingNumber(), items, paymentRedirectUrl);
     }
 
     private List<LineData> loadLineData(Cart cart) {

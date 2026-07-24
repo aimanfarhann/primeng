@@ -73,11 +73,28 @@ import { PricePipe } from '@/app/shared/price.pipe';
                         <label class="block text-xs text-muted-color mb-1">Transition to</label>
                         <p-select [options]="d.allowedTransitions" [(ngModel)]="targetStatus" placeholder="Select" appendTo="body" [disabled]="!d.allowedTransitions.length"></p-select>
                     </div>
-                    <p-button label="Apply" icon="pi pi-arrow-right" [disabled]="!targetStatus" [loading]="working()" (onClick)="applyTransition()" />
+                    @if (targetStatus === 'SHIPPED') {
+                        <div>
+                            <label class="block text-xs text-muted-color mb-1">Carrier</label>
+                            <input pInputText [(ngModel)]="carrier" placeholder="e.g. PosLaju" />
+                        </div>
+                        <div>
+                            <label class="block text-xs text-muted-color mb-1">Tracking #</label>
+                            <input pInputText [(ngModel)]="trackingNumber" placeholder="Tracking number" />
+                        </div>
+                    }
+                    <p-button label="Apply" icon="pi pi-arrow-right" [disabled]="!targetStatus || (targetStatus === 'SHIPPED' && (!carrier || !trackingNumber))" [loading]="working()" (onClick)="applyTransition()" />
                     @if (d.allowedTransitions.includes('REFUNDED') && d.paymentStatus === 'PAID') {
                         <p-button label="Refund" icon="pi pi-undo" severity="danger" [outlined]="true" [loading]="working()" (onClick)="openRefund()" />
                     }
                 </div>
+
+                @if (d.carrier || d.trackingNumber) {
+                    <div class="text-sm mb-4 p-3 rounded-border bg-surface-50 dark:bg-surface-800">
+                        <i class="pi pi-truck mr-2"></i><span class="font-medium">Shipment:</span>
+                        {{ d.carrier }} · <span class="font-mono">{{ d.trackingNumber }}</span>
+                    </div>
+                }
 
                 <div class="text-sm font-medium mb-2">Timeline</div>
                 <p-timeline [value]="d.history" styleClass="text-sm">
@@ -128,6 +145,8 @@ export class AdminOrders {
     refundReason = '';
     statusFilter: string | null = null;
     targetStatus: string | null = null;
+    carrier = '';
+    trackingNumber = '';
     private currentPage = 0;
 
     readonly statusFilters = ['CREATED', 'AWAITING_PAYMENT', 'PAID', 'PROCESSING', 'SHIPPED', 'DELIVERED', 'CANCELLED', 'REFUNDED', 'PAYMENT_FAILED'];
@@ -163,16 +182,20 @@ export class AdminOrders {
             return;
         }
         this.working.set(true);
-        this.orderAdmin.transition(detail.orderNumber, this.targetStatus).subscribe({
-            next: (updated) => {
-                this.detail.set(updated);
-                this.targetStatus = null;
-                this.working.set(false);
-                this.messages.add({ severity: 'success', summary: 'Order updated', detail: 'Status is now ' + updated.status });
-                this.reload();
-            },
-            error: () => this.working.set(false) // 409 toast shown by the global error interceptor
-        });
+        this.orderAdmin
+            .transition(detail.orderNumber, this.targetStatus, undefined, this.carrier || undefined, this.trackingNumber || undefined)
+            .subscribe({
+                next: (updated) => {
+                    this.detail.set(updated);
+                    this.targetStatus = null;
+                    this.carrier = '';
+                    this.trackingNumber = '';
+                    this.working.set(false);
+                    this.messages.add({ severity: 'success', summary: 'Order updated', detail: 'Status is now ' + updated.status });
+                    this.reload();
+                },
+                error: () => this.working.set(false) // 409/400 toast shown by the global error interceptor
+            });
     }
 
     openRefund(): void {

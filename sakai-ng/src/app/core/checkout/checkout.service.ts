@@ -55,6 +55,8 @@ export interface OrderResponse {
     currency: string;
     couponCode: string | null;
     placedAt: string | null;
+    carrier: string | null;
+    trackingNumber: string | null;
     items: {
         variantId: string;
         sku: string;
@@ -95,6 +97,11 @@ export class CheckoutService {
 
     status(orderNumber: string): Observable<OrderStatus> {
         return this.http.get<OrderStatus>(`${this.api}/payments/${orderNumber}/status`);
+    }
+
+    /** Guest order lookup: returns the order only when order number and email both match (else 404). */
+    lookupOrder(orderNumber: string, email: string): Observable<OrderResponse> {
+        return this.http.post<OrderResponse>(`${this.api}/orders/lookup`, { orderNumber, email });
     }
 
     private headers(): Record<string, string> {
