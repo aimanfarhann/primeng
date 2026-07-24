@@ -1,0 +1,39 @@
+# ---- Build outputs ----
+**/target/
+**/dist/
+**/.angular/
+**/out-tsc/
+/tmp
+/bazel-out
+
+# ---- Node ----
+**/node_modules/
+npm-debug.log
+yarn-error.log
+
+# ---- Backend local state ----
+backend/data/
+backend/uploads/
+
+# ---- Environment / secrets ----
+.env
+*.env.local
+
+# ---- IDEs and editors ----
+.idea/
+.project
+.classpath
+.settings/
+*.launch
+.history/*
+.vscode/*
+!.vscode/extensions.json
+
+# ---- Test / coverage ----
+/coverage
+testem.log
+__screenshots__/
+
+# ---- System files ----
+.DS_Store
+Thumbs.db
