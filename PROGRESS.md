@@ -187,3 +187,31 @@ Running log of each phase: what was built, what passed, what was deferred, what 
 - **Live (running server + Postgres)**: admin login → illegal PAID→DELIVERED = **HTTP 409**; valid PAID→PROCESSING = **200**; **refund → order=REFUNDED + payment=REFUNDED** (confirmed via admin detail API *and* direct DB join), `provider.refund()` genuinely invoked (`mock_refund_…` reference); status history persisted (5 rows). `ng build` + backend compile green. Illegal-transition 409 is what the global interceptor turns into an error toast.
 
 **Phase 7 needs**: multipart image upload with magic-byte validation; seed script (clean clone → buyable store); README + `.env.example`; OpenAPI polish; final gate — `./mvnw verify`, `ng build --configuration production`, clean clone + `docker compose up` + seed, 70% coverage on service/domain, every §5 rule tested.
+
+---
+
+## Phase 7 — Hardening ✅
+
+**Built (backend)**
+- **Image upload, validated by magic bytes**: `ImageStorageService` accepts a file only if its leading bytes are a real JPEG/PNG/GIF/WebP — a non-image renamed `.jpg` is rejected (422). Size-capped (`app.uploads.max-bytes`, 2 MiB) under a 3 MB multipart transport cap; stored under `app.uploads.dir`, served read-only at `/uploads/**` (`WebConfig`). Endpoint `POST /api/admin/products/{id}/images/upload` (multipart). `MaxUploadSizeExceededException` → 422.
+- **Coverage gate**: JaCoCo wired into `verify` — HTML/CSV report + a BUNDLE line-coverage **check ≥70%** over service/domain (controllers, DTOs, config, web glue and seeders excluded). Build fails on regression. Measured **74.7%**.
+- **Containerised API**: multi-stage `backend/Dockerfile` + `api` service in compose (DB creds mirror `POSTGRES_*`), so `docker compose up` runs Postgres + MailHog + API, migrates, and seeds.
+- **Config hardening**: `APP_CORS_ALLOWED_ORIGINS` and `APP_TAX_RATE` made env-overridable.
+- Already in place from earlier phases and re-verified: rate limiting (login), ownership checks (`/api/me/orders` 404), Problem Details everywhere, OpenAPI + JWT bearer scheme.
+
+**Built (tests)** — 26 → **37**
+- `ImageUploadValidationTest` (2): non-image bytes renamed `.jpg` → 422; real PNG signature → 201 and attached.
+- `CouponServiceTest` (6): activation window, minimum spend, usage + per-user limits, capped discount, atomic redeem — §5.7 in depth.
+- `AddressServiceTest` (2) + `CategoryServiceTest` (1): CRUD, ownership scoping, two-level nesting.
+
+**Docs & config**
+- `.env.example` lists **every** variable (DB, mail, JWT, URLs, CORS, payments incl. Billplz, uploads, tax). `.env` is gitignored; no secrets tracked.
+- `README.md` rewritten for the platform: quick start (`docker compose up`), seeded accounts, mock payments + **Billplz swap**, MailHog, Swagger, testing/coverage.
+
+**Passed (gate + Definition of Done)**
+- **`./mvnw verify`** — 37 tests, **0 skipped**, BUILD SUCCESS; JaCoCo "All coverage checks have been met".
+- **`ng build --configuration production`** — exit 0 (only the pre-existing Sakai bundle-size warning, no errors).
+- **Clean clone → buyable store**: `docker compose down -v && docker compose up -d` → fresh Postgres + API seeds from empty → **40 products, 149 stocked variants (9,454 units), 2 users, coupons WELCOME10/SAVE20**; storefront serves products, admin login 200, Swagger reachable. Full purchase path (cart → checkout → mock gateway → PAID) proven by the Phase 5 E2E.
+- **§5 coverage** (audited): 5.1 `orderItemPriceIsSnapshot…`; 5.2 `twentyThreadsRacing…`/`expiredReservations…`/`failedPaymentLeavesStockIntact`; 5.3 `orderMovesThroughFullLifecycle`/`illegalTransitionReturns409`; 5.4 `mergeSums…`/`mergeClamps…`; 5.5 `orderPlacementIsIdempotent`; 5.6 `successWebhookReplayedFiveTimes…`/`badWebhookSignatureIsRejected`; 5.7 `CouponServiceTest`×6 + totals caps; 5.8 `threeItemsAt3333…`/`taxAppliesToSubtotalMinusDiscountOnly…`; 5.9 `anotherUsersOrderReturns404…`/`adminRouteBlocksCustomer…`.
+
+**Status: all 8 phases (0–7) complete; every gate passed.**

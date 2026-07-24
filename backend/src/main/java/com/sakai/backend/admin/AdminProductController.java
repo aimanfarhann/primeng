@@ -1,5 +1,6 @@
 package com.sakai.backend.admin;
 
+import com.sakai.backend.catalog.ImageStorageService;
 import com.sakai.backend.catalog.ProductService;
 import com.sakai.backend.catalog.dto.ProductDtos.ImageRequest;
 import com.sakai.backend.catalog.dto.ProductDtos.ProductDetail;
@@ -11,6 +12,7 @@ import java.util.UUID;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -20,8 +22,10 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
 
 /**
  * Admin product, variant and image management.
@@ -32,9 +36,11 @@ import org.springframework.web.bind.annotation.RestController;
 public class AdminProductController {
 
     private final ProductService productService;
+    private final ImageStorageService imageStorageService;
 
-    public AdminProductController(ProductService productService) {
+    public AdminProductController(ProductService productService, ImageStorageService imageStorageService) {
         this.productService = productService;
+        this.imageStorageService = imageStorageService;
     }
 
     @GetMapping
@@ -85,5 +91,21 @@ public class AdminProductController {
     @ResponseStatus(HttpStatus.CREATED)
     public ProductDetail addImage(@PathVariable UUID id, @Valid @RequestBody ImageRequest request) {
         return productService.addImage(id, request.url(), request.altText(), request.variantId(), request.primary());
+    }
+
+    /**
+     * Uploads an image file (validated by magic bytes, not the declared content type)
+     * and attaches it to the product.
+     */
+    @PostMapping(value = "/{id}/images/upload", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @ResponseStatus(HttpStatus.CREATED)
+    public ProductDetail uploadImage(
+            @PathVariable UUID id,
+            @RequestParam("file") MultipartFile file,
+            @RequestParam(value = "altText", required = false) String altText,
+            @RequestParam(value = "variantId", required = false) UUID variantId,
+            @RequestParam(value = "primary", defaultValue = "false") boolean primary) {
+        String url = imageStorageService.store(file);
+        return productService.addImage(id, url, altText, variantId, primary);
     }
 }

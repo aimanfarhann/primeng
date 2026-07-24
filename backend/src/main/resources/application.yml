@@ -39,6 +39,12 @@ spring:
     problemdetails:
       enabled: true
 
+  servlet:
+    multipart:
+      # Hard transport cap; ImageStorageService enforces the real per-file limit (app.uploads.max-bytes).
+      max-file-size: 3MB
+      max-request-size: 3MB
+
 server:
   port: 8080
 
@@ -58,14 +64,17 @@ app:
     refresh-expiration-ms: 604800000    # 7 days
     refresh-cookie-name: refresh_token
   cors:
-    allowed-origins: http://localhost:4200
+    allowed-origins: ${APP_CORS_ALLOWED_ORIGINS:http://localhost:4200}
   tax:
-    rate: 0.06                          # Malaysia SST placeholder (applied on subtotal - discount)
+    rate: ${APP_TAX_RATE:0.06}          # Malaysia SST placeholder (applied on subtotal - discount)
   inventory:
     reservation-ttl-ms: 900000          # 15 minutes
     release-job-interval-ms: 60000      # scheduled release sweep every minute
   backend:
     base-url: ${APP_BACKEND_BASE_URL:http://localhost:8080}
+  uploads:
+    dir: ${APP_UPLOADS_DIR:uploads}     # filesystem dir for product image uploads (served at /uploads/**)
+    max-bytes: ${APP_UPLOADS_MAX_BYTES:2097152}   # 2 MiB per image, enforced after magic-byte check
   payment:
     provider: ${APP_PAYMENT_PROVIDER:mock}   # mock | billplz
     mock:

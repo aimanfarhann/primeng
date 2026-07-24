@@ -1,107 +1,190 @@
-# Sakai Full-Stack Auth App
+# Sakai Ecommerce Platform
 
-A small but complete web application with **login, logout, and a protected dashboard**, built with a **Spring Boot** (Java 21) JWT backend and the **Sakai-NG** (Angular 21 + PrimeNG 21) admin template as the frontend.
+A full-stack ecommerce platform: a customer storefront and an admin backoffice.
+Customers browse products, add to cart, check out, pay through a mock gateway, and
+see their orders; admins manage products, stock, coupons, and the order lifecycle.
+
+Market context is **Malaysia** — currency MYR (`RM 1,234.56`), timezone
+`Asia/Kuala_Lumpur`, SST-style tax.
+
+- **Backend** — Java 21, Spring Boot 4.1, Spring Security (JWT), Spring Data JPA,
+  PostgreSQL 16, Flyway, MapStruct, springdoc-openapi.
+- **Frontend** — Sakai v21 (Angular 21, PrimeNG 21, Tailwind 4), standalone
+  components, signals, functional HTTP interceptors, route guards.
+- **Infra** — Docker Compose (PostgreSQL + MailHog + API), a mock hosted payment gateway.
+
+---
+
+## Features
+
+**Storefront** — product listing with search / filter / sort / pagination, product
+detail with variant selection, cart (guest + authenticated with merge-on-login),
+one-page checkout with coupons and shipping tiers, mock-gateway payment, order
+confirmation, register / login / logout / forgot-password.
+
+**Admin** — dashboard metrics, product & variant CRUD with image upload, category
+management, inventory adjustment (audited), order list / detail / status
+transitions / refunds, coupon management.
+
+---
 
 ## Architecture
 
 ```
-Browser ──► Angular (Sakai-NG, :4200) ──HTTP+JWT──► Spring Boot API (:8080) ──► H2 (file DB)
-             • login page                            • POST /api/auth/login  (issues JWT)
-             • auth guard on routes                  • GET  /api/auth/me
-             • HTTP interceptor (Bearer)             • POST /api/auth/logout
-             • dashboard (live stats)                • GET  /api/dashboard/stats (protected)
+Browser ─► Angular (Sakai, :4200) ──HTTP + JWT──► Spring Boot API (:8080) ─► PostgreSQL 16
+            • storefront + admin                   • REST + RFC 7807 errors      (Flyway-managed)
+            • auth guard + admin guard             • JWT access + refresh cookie
+            • HTTP interceptors (Bearer, errors)   • Flyway migrations, seeders
+                                                    • mock payment gateway ──webhook──┐
+                                                    • SMTP ─► MailHog (:8025)          │
+                                                    └───────────────────────────────◄─┘ (HMAC-signed)
 ```
 
-- **Stateless JWT auth**: the backend issues an HS256 token on login; the SPA stores it in `localStorage` and attaches it as a `Bearer` token on every request via an HTTP interceptor. Logout is client-driven (the token is discarded).
-- **Route protection**: an Angular `authGuard` blocks the dashboard for unauthenticated users; a JSON `401` from the API tears the session down and redirects to login.
-- **Passwords** are stored as BCrypt hashes; two demo accounts are seeded on first startup.
+- **Stateless JWT** — HS256 access token (15 min) in memory; a long-lived refresh
+  token in an httpOnly cookie. The SPA attaches the Bearer token and transparently
+  refreshes on 401.
+- **Payments never trust the redirect** — the order flips to PAID only when the
+  gateway posts an HMAC-signed webhook, which is verified and processed exactly once.
+- **Flyway owns the schema** — every change is a versioned migration; Hibernate only
+  validates.
 
-## Tech stack
+---
 
-| Layer     | Choice                                                                 |
-|-----------|------------------------------------------------------------------------|
-| Frontend  | Angular 21 (zoneless), PrimeNG 21 + Aura theme, Tailwind 4 (Sakai-NG)   |
-| Backend   | Spring Boot 4.1, Spring Security 7, Spring Data JPA                     |
-| Auth      | JWT (JJWT 0.12), BCrypt                                                 |
-| Database  | H2 (file-based, `backend/data/sakaidb`)                                 |
-| Build     | Maven Wrapper (`mvnw`), Angular CLI                                     |
+## Prerequisites
+
+- **JDK 21** (`JAVA_HOME` set) — a Maven wrapper (`mvnw`) is included.
+- **Node 20+** and npm.
+- **Docker** + Docker Compose (for PostgreSQL, MailHog, and the API image).
+
+---
+
+## Quick start
+
+```bash
+# 1. Configure (safe local defaults; never commit the real .env)
+cp .env.example .env
+
+# 2. Bring up infrastructure + API (Flyway migrates, seeders populate a catalog)
+docker compose up -d           # PostgreSQL :5432, MailHog :1025/:8025, API :8080
+
+# 3. Start the storefront
+cd sakai-ng
+npm install
+npm start                      # http://localhost:4200
+```
+
+Open <http://localhost:4200>. The catalog is **seeded automatically on the API's
+first boot** — seeding is idempotent (it no-ops when data already exists), so
+`docker compose up` alone yields a browsable, buyable store. To reseed from a clean
+slate: `docker compose down -v && docker compose up -d`.
+
+### Seeded accounts
+
+| Role     | Email               | Password   |
+|----------|---------------------|------------|
+| Admin    | `admin@sakai.dev`   | `admin123` |
+| Customer | `user@sakai.dev`    | `user123`  |
+
+Seeded data: ~40 products across 5 categories, each variant stocked, plus demo
+coupons `WELCOME10` and `SAVE20`.
+
+### Local development (API on the host, with hot reload)
+
+Prefer running the API directly instead of in a container? Bring up only the
+infrastructure and run the backend on the host:
+
+```bash
+docker compose up -d postgres mailhog
+./dev.sh            # or: cd backend && ./mvnw spring-boot:run   (Windows: ./dev.ps1)
+```
+
+---
+
+## Payments
+
+The default provider is a **mock hosted gateway**. At checkout the API creates a
+payment intent and redirects the browser to `/mock-gateway/pay/{intentId}`, a local
+page with **Pay / Fail / Timeout** buttons. Pay/Fail fire a real HMAC-signed webhook
+to `/api/webhooks/payment/mock`; the API verifies the signature, processes it once,
+flips the order to PAID (or PAYMENT_FAILED), and deducts stock on success. Timeout
+fires nothing, simulating a dropped gateway (the release job frees the reservation).
+
+### Swapping in Billplz
+
+The payment provider is an interface (`PaymentProvider`) selected at startup by
+`app.payment.provider`. To use Billplz (sandbox) instead of the mock:
+
+1. Set the provider and credentials in `.env`:
+   ```dotenv
+   APP_PAYMENT_PROVIDER=billplz
+   BILLPLZ_API_KEY=your_sandbox_api_key
+   BILLPLZ_X_SIGNATURE=your_x_signature_key
+   ```
+2. Restart the API. `BillplzPaymentProvider` is now wired in; it **fails fast at
+   startup** if either credential is blank, so a misconfiguration never reaches a
+   customer at request time.
+
+No other code changes are required — checkout, the webhook endpoint, and the order
+state machine are provider-agnostic.
+
+---
+
+## Email
+
+All outbound mail (password reset, etc.) is captured by **MailHog** — inspect it at
+<http://localhost:8025>. Nothing leaves your machine.
+
+## API documentation
+
+Swagger UI: <http://localhost:8080/swagger-ui.html> · OpenAPI JSON:
+<http://localhost:8080/v3/api-docs>.
+
+---
+
+## Testing & coverage
+
+```bash
+cd backend
+./mvnw verify        # all tests against a real PostgreSQL; enforces coverage
+```
+
+Integration tests use **Testcontainers** (a throwaway PostgreSQL 16), falling back to
+the compose-managed `sakai_test` database when the Docker API is unreachable — never
+H2. `verify` also generates a JaCoCo report (`backend/target/site/jacoco/index.html`)
+and **fails the build if service/domain line coverage drops below 70%**.
+
+Frontend production build:
+
+```bash
+cd sakai-ng
+npm run build        # ng build --configuration production
+```
+
+---
+
+## Configuration
+
+Every variable is documented in [.env.example](.env.example) with a safe local
+default. Notable ones: `APP_JWT_SECRET`, `APP_PAYMENT_PROVIDER`,
+`MOCK_WEBHOOK_SECRET`, `BILLPLZ_*`, `APP_TAX_RATE`, `APP_UPLOADS_*`, and the
+`DB_*` / `POSTGRES_*` / `MAIL_*` groups. Override them for any non-local deployment.
 
 ## Project layout
 
 ```
 primeNG/
-├── backend/         Spring Boot API (Maven)
-├── sakai-ng/        Angular frontend (Sakai template)
-└── src/ (+ root)    Original Angular verification scaffold (not used by the app; safe to delete)
+├── backend/          Spring Boot API (Maven) — Dockerfile builds the API image
+├── sakai-ng/         Angular storefront + admin (Sakai template)
+├── docker/           Postgres init scripts (creates the sakai_test database)
+├── docker-compose.yml
+├── .env.example
+├── SPEC.md           the build specification
+├── PROGRESS.md       phase-by-phase status
+└── DECISIONS.md      architectural decisions and trade-offs
 ```
 
-## Prerequisites
+## Documentation
 
-- **JDK 21** (`JAVA_HOME` set)
-- **Node.js** 20+ and npm
-- The frontend uses a git submodule for its assets. If you cloned fresh:
-  `cd sakai-ng && git submodule update --init --recursive`
-
-## Running locally
-
-Start the **backend** (first run downloads dependencies):
-
-```bash
-cd backend
-./mvnw spring-boot:run          # Windows: mvnw.cmd spring-boot:run
-# API on http://localhost:8080
-```
-
-Start the **frontend** in a second terminal:
-
-```bash
-cd sakai-ng
-npm install
-npm start
-# App on http://localhost:4200
-```
-
-Open **http://localhost:4200** — you'll be redirected to the login page.
-
-## Demo accounts
-
-| Role  | Email             | Password   |
-|-------|-------------------|------------|
-| Admin | `admin@sakai.dev` | `admin123` |
-| User  | `user@sakai.dev`  | `user123`  |
-
-## API reference
-
-| Method | Endpoint               | Auth   | Description                          |
-|--------|------------------------|--------|--------------------------------------|
-| POST   | `/api/auth/login`      | Public | Authenticate, returns JWT + user     |
-| GET    | `/api/auth/me`         | Bearer | Current authenticated user           |
-| POST   | `/api/auth/logout`     | Public | Acknowledge logout (stateless)       |
-| GET    | `/api/dashboard/stats` | Bearer | Dashboard figures                    |
-| GET    | `/actuator/health`     | Public | Health check                         |
-| —      | `/h2-console`          | Public | H2 web console (dev)                 |
-
-Example:
-
-```bash
-curl -X POST http://localhost:8080/api/auth/login \
-  -H "Content-Type: application/json" \
-  -d '{"email":"admin@sakai.dev","password":"admin123"}'
-```
-
-## End-to-end test
-
-A Playwright script (`scratchpad/e2e.mjs`, generated during development) exercises the whole flow
-headlessly — guard redirect, invalid-password error, login, dashboard data, logout, and re-guarding.
-All 15 assertions pass against the running stack.
-
-## Configuration & production notes
-
-- **JWT secret**: dev default lives in `backend/src/main/resources/application.yml`. Override in
-  production with the `APP_JWT_SECRET` environment variable (≥ 256-bit).
-- **CORS**: allowed origins are set via `app.cors.allowed-origins` (defaults to `http://localhost:4200`).
-- **Database**: swap the H2 `spring.datasource` settings for PostgreSQL/MySQL for a real deployment;
-  the JPA layer is database-agnostic.
-- **Frontend API URL**: `sakai-ng/src/environments/environment.ts` (`apiUrl`).
-- **Build for production**: `cd sakai-ng && ng build` (frontend) and `cd backend && ./mvnw package`
-  (produces a runnable `backend/target/backend-0.0.1-SNAPSHOT.jar`).
+- [SPEC.md](SPEC.md) — the platform specification and business rules (§5).
+- [PROGRESS.md](PROGRESS.md) — what was built per phase and how each gate was met.
+- [DECISIONS.md](DECISIONS.md) — decisions, trade-offs, and where the spec won conflicts.

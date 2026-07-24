@@ -25,5 +25,27 @@ services:
       - "1025:1025"   # SMTP (the backend sends here)
       - "8025:8025"   # Web UI (inspect captured mail)
 
+  # Spring Boot API. Builds from backend/Dockerfile, waits for a healthy database,
+  # runs Flyway migrations and the idempotent seeders on boot.
+  api:
+    build: ./backend
+    container_name: sakai-api
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_NAME: ${POSTGRES_DB:-sakai}
+      DB_USER: ${POSTGRES_USER:-sakai}
+      DB_PASSWORD: ${POSTGRES_PASSWORD:-sakai}
+      MAIL_HOST: mailhog
+      MAIL_PORT: 1025
+    ports:
+      - "8080:8080"
+    volumes:
+      - uploads:/app/uploads   # persist admin-uploaded product images
+
 volumes:
   pgdata:
+  uploads:
