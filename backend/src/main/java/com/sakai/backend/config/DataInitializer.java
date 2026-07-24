@@ -30,6 +30,7 @@ public class DataInitializer implements CommandLineRunner {
     public void run(String... args) {
         seedUser("Admin User", "admin@sakai.dev", "admin123", Role.ADMIN);
         seedUser("Standard User", "user@sakai.dev", "user123", Role.CUSTOMER);
+        seedUser("Second Customer", "user2@sakai.dev", "user123", Role.CUSTOMER);
     }
 
     private void seedUser(String name, String email, String rawPassword, Role role) {

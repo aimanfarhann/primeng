@@ -194,13 +194,14 @@ class CheckoutIntegrationTest extends AbstractIntegrationTest {
 
     @Test
     void anotherUsersOrderReturns404NotLeakingExistence() throws Exception {
-        String customer = token("user@sakai.dev", "user123");
+        String customerA = token("user@sakai.dev", "user123");
         ProductVariant variant = seedVariant(5, "10.00");
-        String orderNumber = placeOrder(customer, variant.getId(), 1, "idem-" + UUID.randomUUID(), "WEST_MY");
+        String orderNumber = placeOrder(customerA, variant.getId(), 1, "idem-" + UUID.randomUUID(), "WEST_MY");
 
-        // The admin (a different user) must not see the customer's order.
-        String admin = token("admin@sakai.dev", "admin123");
-        mockMvc.perform(get("/api/me/orders/" + orderNumber).header("Authorization", "Bearer " + admin))
+        // A second customer (customer B) must not see customer A's order — 404, not 403,
+        // so the endpoint never reveals that the order exists.
+        String customerB = token("user2@sakai.dev", "user123");
+        mockMvc.perform(get("/api/me/orders/" + orderNumber).header("Authorization", "Bearer " + customerB))
                 .andExpect(status().isNotFound());
     }
 }
