@@ -1,6 +1,6 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Router, RouterModule } from '@angular/router';
+import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { InputNumberModule } from 'primeng/inputnumber';
 import { InputTextModule } from 'primeng/inputtext';
@@ -112,6 +112,7 @@ import { StarRating } from '@/app/shared/star-rating';
 export class ProductList implements OnInit {
     private readonly catalog = inject(CatalogService);
     private readonly router = inject(Router);
+    private readonly route = inject(ActivatedRoute);
     readonly authService = inject(AuthService);
     readonly cart = inject(CartService);
 
@@ -140,6 +141,8 @@ export class ProductList implements OnInit {
         this.catalog.categories().subscribe((categories: CategoryResponse[]) => {
             this.categoryOptions.set(categories.map((c) => ({ label: c.name, value: c.slug })));
         });
+        this.search = this.route.snapshot.queryParamMap.get('q') ?? '';
+        this.selectedCategory = this.route.snapshot.queryParamMap.get('categorySlug');
         this.cart.load();
         this.load();
     }

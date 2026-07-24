@@ -292,3 +292,16 @@ Running log of each phase: what was built, what passed, what was deferred, what 
 
 **Passed (gate)**
 - `AbandonedCartJobTest` (2): idle cart → exactly one reminder across repeated runs; converted cart → none. `BackInStockTest` (1): fires once on 0→positive, not on a later receipt. `WishlistIntegrationTest` (add/list/remove, idempotent). Suite green, coverage met; `ng build` clean.
+
+## Phase 13 — Discovery (search, related, merchandising) ✅
+
+**Built (backend)** — migration V9
+- **Full-text search**: denormalised `category_name` (backfilled + maintained) feeds a STORED generated **weighted `tsvector`** (name A, brand B, category C, description D) with a GIN index. `websearch_to_tsquery` ranked results; **pg_trgm** fallback (name + brand similarity) when FTS is empty, plus a "did you mean" suggestion and an autocomplete (top 8, prefix + trigram). The storefront listing uses FTS when a query is present.
+- **Related** (same category, in stock, by rating then recency, max 8) and **frequently-bought-together** (order-item co-occurrence, min 2, max 4, falling back to related).
+- **Collections**: `Collection` + `CollectionProduct` (ordered membership), admin CRUD, and a fully **server-driven homepage** (hero, featured collections, best sellers = units in PAID+ orders last 30 days, new arrivals) — no hardcoded ids.
+- Recently-viewed table scaffolded (client localStorage drives it for now).
+
+**Built (frontend)**: merchandised **Home** at `/shop` (autocomplete search, hero, best sellers, new arrivals, collection rows); listing moved to `/shop/products` (reads `q`/category from the URL); related + bought-together strips on product detail; recently-viewed recorded on view; admin **Collections** page + route + menu.
+
+**Passed (gate)**
+- `DiscoveryIntegrationTest` (4): name-match **outranks** description-match; a **misspelled brand** is still found via the trigram fallback; frequently-bought-together surfaces from co-occurrence; an admin-created collection **appears on the homepage** with no code change. Suite green, coverage met; `ng build` clean.

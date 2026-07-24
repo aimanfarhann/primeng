@@ -57,6 +57,7 @@ public class SecurityConfig {
                         .requestMatchers("/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/uploads/**").permitAll() // public product images
                         .requestMatchers(HttpMethod.GET, "/api/products", "/api/products/**", "/api/categories").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/storefront/**", "/api/collections/**").permitAll()
                         .requestMatchers("/api/cart", "/api/cart/**").permitAll() // guests use X-Cart-Session
                         .requestMatchers("/api/checkout/**", "/api/orders").permitAll() // guest checkout
                         .requestMatchers(HttpMethod.POST, "/api/orders/lookup").permitAll() // guest order lookup

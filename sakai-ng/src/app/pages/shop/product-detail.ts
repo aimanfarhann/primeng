@@ -13,11 +13,14 @@ import { RecoveryService } from '@/app/core/recovery/recovery.service';
 import { PricePipe } from '@/app/shared/price.pipe';
 import { StarRating } from '@/app/shared/star-rating';
 import { ProductReviews } from './product-reviews';
+import { ProductStrip } from './product-strip';
+import { ProductSummary } from '@/app/core/catalog/catalog.models';
+import { recordRecentlyViewed } from './recently-viewed';
 
 @Component({
     selector: 'app-product-detail',
     standalone: true,
-    imports: [FormsModule, RouterModule, ButtonModule, InputTextModule, TagModule, PricePipe, StarRating, ProductReviews],
+    imports: [FormsModule, RouterModule, ButtonModule, InputTextModule, TagModule, PricePipe, StarRating, ProductReviews, ProductStrip],
     template: `
         <div class="min-h-screen bg-surface-50 dark:bg-surface-950">
             <header class="flex items-center justify-between px-6 py-4 bg-surface-0 dark:bg-surface-900 border-b border-surface-200 dark:border-surface-800">
@@ -104,6 +107,8 @@ import { ProductReviews } from './product-reviews';
                     </div>
                 </div>
                 <div class="max-w-6xl mx-auto px-6 pb-6">
+                    <app-product-strip title="Frequently bought together" [products]="boughtTogether()" />
+                    <app-product-strip title="You may also like" [products]="related()" />
                     <app-product-reviews [productId]="p.id" />
                 </div>
             } @else {
@@ -127,6 +132,8 @@ export class ProductDetail implements OnInit {
     readonly adding = signal(false);
     readonly notifySent = signal(false);
     readonly wishlistedIds = signal<Set<string>>(new Set());
+    readonly related = signal<ProductSummary[]>([]);
+    readonly boughtTogether = signal<ProductSummary[]>([]);
     notifyEmail = '';
 
     readonly attributeKeys = computed(() => {
@@ -201,6 +208,9 @@ export class ProductDetail implements OnInit {
             next: (product) => {
                 this.product.set(product);
                 this.loading.set(false);
+                recordRecentlyViewed(product.slug);
+                this.catalog.related(slug).subscribe((r) => this.related.set(r));
+                this.catalog.boughtTogether(slug).subscribe((b) => this.boughtTogether.set(b));
             },
             error: () => this.loading.set(false)
         });

@@ -91,3 +91,31 @@ export interface ProductBrowseQuery {
     size?: number;
     sort?: string;
 }
+
+export interface CollectionResponse {
+    id: string;
+    name: string;
+    slug: string;
+    description: string | null;
+    heroImage: string | null;
+    sortOrder: number;
+    active: boolean;
+    products: ProductSummary[];
+}
+
+export interface HomepageResponse {
+    hero: CollectionResponse | null;
+    collections: CollectionResponse[];
+    bestSellers: ProductSummary[];
+    newArrivals: ProductSummary[];
+}
+
+export interface CollectionRequest {
+    name: string;
+    slug?: string;
+    description?: string;
+    heroImage?: string;
+    sortOrder: number;
+    active?: boolean;
+    productIds: string[];
+}

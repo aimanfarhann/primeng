@@ -2,6 +2,7 @@ import { Routes } from '@angular/router';
 import { adminGuard } from './app/core/auth/admin.guard';
 import { authGuard } from './app/core/auth/auth.guard';
 import { AppLayout } from './app/layout/component/app.layout';
+import { AdminCollections } from './app/pages/admin/admin-collections';
 import { AdminCoupons } from './app/pages/admin/admin-coupons';
 import { AdminInventory } from './app/pages/admin/admin-inventory';
 import { AdminOrders } from './app/pages/admin/admin-orders';
@@ -15,6 +16,7 @@ import { Cart } from './app/pages/shop/cart';
 import { Checkout } from './app/pages/shop/checkout';
 import { OrderConfirmation } from './app/pages/shop/order-confirmation';
 import { ProductDetail } from './app/pages/shop/product-detail';
+import { Home } from './app/pages/shop/home';
 import { ProductList } from './app/pages/shop/product-list';
 import { TrackOrder } from './app/pages/shop/track-order';
 import { Wishlist } from './app/pages/shop/wishlist';
@@ -31,13 +33,15 @@ export const appRoutes: Routes = [
             { path: 'admin/coupons', component: AdminCoupons, canActivate: [adminGuard] },
             { path: 'admin/inventory', component: AdminInventory, canActivate: [adminGuard] },
             { path: 'admin/reviews', component: AdminReviews, canActivate: [adminGuard] },
+            { path: 'admin/collections', component: AdminCollections, canActivate: [adminGuard] },
             { path: 'uikit', loadChildren: () => import('./app/pages/uikit/uikit.routes') },
             { path: 'documentation', component: Documentation },
             { path: 'pages', loadChildren: () => import('./app/pages/pages.routes') }
         ]
     },
     // Public storefront (no auth required)
-    { path: 'shop', component: ProductList },
+    { path: 'shop', component: Home },
+    { path: 'shop/products', component: ProductList },
     { path: 'shop/cart', component: Cart },
     { path: 'shop/checkout', component: Checkout },
     { path: 'shop/order/:orderNumber', component: OrderConfirmation },

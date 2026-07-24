@@ -29,6 +29,10 @@ public class Product extends BaseEntity {
     @Column
     private String brand;
 
+    /** Denormalised category name for the search vector; maintained by the service. */
+    @Column(name = "category_name")
+    private String categoryName;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 32)
     private ProductStatus status = ProductStatus.DRAFT;
@@ -102,6 +106,14 @@ public class Product extends BaseEntity {
 
     public void setBrand(String brand) {
         this.brand = brand;
+    }
+
+    public String getCategoryName() {
+        return categoryName;
+    }
+
+    public void setCategoryName(String categoryName) {
+        this.categoryName = categoryName;
     }
 
     public ProductStatus getStatus() {

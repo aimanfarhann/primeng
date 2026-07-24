@@ -46,16 +46,78 @@ public class ProductService {
     @Transactional(readOnly = true)
     public Page<ProductSummary> browse(String q, String categorySlug, BigDecimal minPrice,
                                        BigDecimal maxPrice, Pageable pageable) {
-        UUID categoryId = null;
-        if (categorySlug != null && !categorySlug.isBlank()) {
-            categoryId = categoryRepository.findBySlug(categorySlug).map(Category::getId).orElse(null);
-            if (categoryId == null) {
-                return Page.empty(pageable);
-            }
+        UUID categoryId = resolveCategoryId(categorySlug);
+        if (categorySlug != null && !categorySlug.isBlank() && categoryId == null) {
+            return Page.empty(pageable);
         }
-        // Empty string (not null) so Postgres types the LIKE parameter as text; "" matches all.
-        String query = (q != null && !q.isBlank()) ? q.trim() : "";
-        return productRepository.browse(query, categoryId, minPrice, maxPrice, pageable).map(this::toSummary);
+        if (q != null && !q.isBlank()) {
+            // Relevance-ranked full-text search; the native queries order by rank, so
+            // pass a sort-free page. Fall back to trigram similarity on zero results.
+            org.springframework.data.domain.Pageable byRelevance =
+                    org.springframework.data.domain.PageRequest.of(pageable.getPageNumber(), pageable.getPageSize());
+            Page<Product> results = productRepository.searchFullText(q.trim(), categoryId, minPrice, maxPrice, byRelevance);
+            if (results.isEmpty()) {
+                results = productRepository.searchTrigram(q.trim(), categoryId, minPrice, maxPrice, byRelevance);
+            }
+            return results.map(this::toSummary);
+        }
+        // No search term: honour the requested sort (name/price/rating/createdAt).
+        return productRepository.browse("", categoryId, minPrice, maxPrice, pageable).map(this::toSummary);
+    }
+
+    @Transactional(readOnly = true)
+    public List<String> autocomplete(String q) {
+        if (q == null || q.isBlank()) {
+            return List.of();
+        }
+        return productRepository.autocomplete(q.trim() + "%", q.trim());
+    }
+
+    /** "Did you mean" suggestion for a zero-result search, or null if none is close enough. */
+    @Transactional(readOnly = true)
+    public String suggestion(String q) {
+        return (q == null || q.isBlank()) ? null : productRepository.suggestName(q.trim()).orElse(null);
+    }
+
+    /** Turns products into storefront summaries (with primary image + rating) — for collections/homepage. */
+    @Transactional(readOnly = true)
+    public List<ProductSummary> summarize(List<Product> products) {
+        return products.stream().map(this::toSummary).toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<ProductSummary> related(String slug) {
+        Product product = productRepository.findBySlug(slug)
+                .orElseThrow(() -> new NotFoundException("Product not found"));
+        if (product.getCategoryId() == null) {
+            return List.of();
+        }
+        return productRepository.relatedProducts(product.getCategoryId(), product.getId()).stream()
+                .map(this::toSummary).toList();
+    }
+
+    /** Frequently bought together, falling back to related when there's no co-occurrence. */
+    @Transactional(readOnly = true)
+    public List<ProductSummary> boughtTogether(String slug) {
+        Product product = productRepository.findBySlug(slug)
+                .orElseThrow(() -> new NotFoundException("Product not found"));
+        List<Product> together = productRepository.boughtTogether(product.getId());
+        if (together.isEmpty()) {
+            return related(slug);
+        }
+        return together.stream().map(this::toSummary).toList();
+    }
+
+    private UUID resolveCategoryId(String categorySlug) {
+        if (categorySlug == null || categorySlug.isBlank()) {
+            return null;
+        }
+        return categoryRepository.findBySlug(categorySlug).map(Category::getId).orElse(null);
+    }
+
+    private String categoryNameFor(UUID categoryId) {
+        return categoryId == null ? null
+                : categoryRepository.findById(categoryId).map(Category::getName).orElse(null);
     }
 
     @Transactional(readOnly = true)
@@ -83,6 +145,7 @@ public class ProductService {
         String slug = resolveSlug(request.slug(), request.name());
         Product product = new Product(request.name(), slug, request.description(),
                 request.categoryId(), request.brand());
+        product.setCategoryName(categoryNameFor(request.categoryId()));
         applyStatus(product, request.status());
         return toDetail(productRepository.save(product));
     }
@@ -93,6 +156,7 @@ public class ProductService {
         product.setName(request.name());
         product.setDescription(request.description());
         product.setCategoryId(request.categoryId());
+        product.setCategoryName(categoryNameFor(request.categoryId()));
         product.setBrand(request.brand());
         applyStatus(product, request.status());
         if (request.slug() != null && !request.slug().isBlank()) {

@@ -2,7 +2,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '@/environments/environment';
-import { CategoryResponse, Page, ProductBrowseQuery, ProductDetail, ProductRequest, ProductSummary, VariantRequest } from './catalog.models';
+import { CategoryResponse, CollectionRequest, CollectionResponse, HomepageResponse, Page, ProductBrowseQuery, ProductDetail, ProductRequest, ProductSummary, VariantRequest } from './catalog.models';
 
 @Injectable({ providedIn: 'root' })
 export class CatalogService {
@@ -29,6 +29,46 @@ export class CatalogService {
 
     categories(): Observable<CategoryResponse[]> {
         return this.http.get<CategoryResponse[]>(`${this.api}/categories`);
+    }
+
+    // ---- Discovery ----
+
+    autocomplete(q: string): Observable<string[]> {
+        return this.http.get<string[]>(`${this.api}/products/autocomplete`, { params: new HttpParams().set('q', q) });
+    }
+
+    suggestion(q: string): Observable<{ suggestion: string | null }> {
+        return this.http.get<{ suggestion: string | null }>(`${this.api}/products/suggestion`, { params: new HttpParams().set('q', q) });
+    }
+
+    related(slug: string): Observable<ProductSummary[]> {
+        return this.http.get<ProductSummary[]>(`${this.api}/products/${slug}/related`);
+    }
+
+    boughtTogether(slug: string): Observable<ProductSummary[]> {
+        return this.http.get<ProductSummary[]>(`${this.api}/products/${slug}/bought-together`);
+    }
+
+    homepage(): Observable<HomepageResponse> {
+        return this.http.get<HomepageResponse>(`${this.api}/storefront/homepage`);
+    }
+
+    // ---- Admin collections ----
+
+    adminCollections(): Observable<CollectionResponse[]> {
+        return this.http.get<CollectionResponse[]>(`${this.api}/admin/collections`);
+    }
+
+    createCollection(request: CollectionRequest): Observable<CollectionResponse> {
+        return this.http.post<CollectionResponse>(`${this.api}/admin/collections`, request);
+    }
+
+    updateCollection(id: string, request: CollectionRequest): Observable<CollectionResponse> {
+        return this.http.patch<CollectionResponse>(`${this.api}/admin/collections/${id}`, request);
+    }
+
+    deleteCollection(id: string): Observable<void> {
+        return this.http.delete<void>(`${this.api}/admin/collections/${id}`);
     }
 
     // ---- Admin ----
