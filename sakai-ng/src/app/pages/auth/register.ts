@@ -5,6 +5,7 @@ import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
 import { PasswordModule } from 'primeng/password';
 import { AuthService } from '@/app/core/auth/auth.service';
+import { CartService } from '@/app/core/cart/cart.service';
 import { AppFloatingConfigurator } from '../../layout/component/app.floatingconfigurator';
 
 @Component({
@@ -53,6 +54,7 @@ import { AppFloatingConfigurator } from '../../layout/component/app.floatingconf
 })
 export class Register {
     private readonly authService = inject(AuthService);
+    private readonly cart = inject(CartService);
     private readonly router = inject(Router);
 
     name = '';
@@ -72,6 +74,7 @@ export class Register {
         this.authService.register({ name: this.name.trim(), email: this.email.trim(), password: this.password }).subscribe({
             next: () => {
                 this.loading.set(false);
+                this.cart.mergeAfterLogin();
                 this.router.navigateByUrl('/');
             },
             error: (error) => {

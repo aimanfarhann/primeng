@@ -61,6 +61,9 @@ app:
     allowed-origins: http://localhost:4200
   tax:
     rate: 0.06                          # Malaysia SST placeholder (applied on subtotal - discount)
+  inventory:
+    reservation-ttl-ms: 900000          # 15 minutes
+    release-job-interval-ms: 60000      # scheduled release sweep every minute
   mail:
     from: ${APP_MAIL_FROM:no-reply@sakai.dev}
   frontend:

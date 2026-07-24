@@ -10,6 +10,7 @@ import { TagModule } from 'primeng/tag';
 import { AuthService } from '@/app/core/auth/auth.service';
 import { CatalogService } from '@/app/core/catalog/catalog.service';
 import { CategoryResponse, ProductSummary } from '@/app/core/catalog/catalog.models';
+import { CartService } from '@/app/core/cart/cart.service';
 import { PricePipe } from '@/app/shared/price.pipe';
 
 @Component({
@@ -21,7 +22,13 @@ import { PricePipe } from '@/app/shared/price.pipe';
             <!-- Storefront header (minimal chrome) -->
             <header class="flex items-center justify-between px-6 py-4 bg-surface-0 dark:bg-surface-900 border-b border-surface-200 dark:border-surface-800">
                 <a routerLink="/shop" class="text-2xl font-bold text-primary">Sakai Shop</a>
-                <div class="flex items-center gap-3">
+                <div class="flex items-center gap-4">
+                    <a routerLink="/shop/cart" class="relative text-muted-color hover:text-primary" aria-label="Cart">
+                        <i class="pi pi-shopping-cart text-xl"></i>
+                        @if (cart.itemCount() > 0) {
+                            <span class="absolute -top-2 -right-2 bg-primary text-primary-contrast text-xs rounded-full w-5 h-5 flex items-center justify-center">{{ cart.itemCount() }}</span>
+                        }
+                    </a>
                     <a routerLink="/" class="text-muted-color hover:text-primary"><i class="pi pi-th-large"></i> Dashboard</a>
                     @if (authService.isAuthenticated()) {
                         <span class="text-muted-color">Hi, {{ authService.currentUser()?.name }}</span>
@@ -104,6 +111,7 @@ export class ProductList implements OnInit {
     private readonly catalog = inject(CatalogService);
     private readonly router = inject(Router);
     readonly authService = inject(AuthService);
+    readonly cart = inject(CartService);
 
     readonly products = signal<ProductSummary[]>([]);
     readonly totalElements = signal(0);
@@ -129,6 +137,7 @@ export class ProductList implements OnInit {
         this.catalog.categories().subscribe((categories: CategoryResponse[]) => {
             this.categoryOptions.set(categories.map((c) => ({ label: c.name, value: c.slug })));
         });
+        this.cart.load();
         this.load();
     }
 

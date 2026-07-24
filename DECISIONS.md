@@ -55,3 +55,11 @@ Every place the code and spec conflicted, or the spec was ambiguous, with the re
 - **Storefront layout:** public storefront pages (`/shop`, `/shop/:slug`) are full-page standalone components with minimal chrome (own header, no Sakai sidebar), per spec. Admin catalog lives inside the Sakai shell under `authGuard` + `adminGuard`.
 - **Image handling (Phase 3):** images added by URL via `POST /api/admin/products/{id}/images`. Real multipart upload with magic-byte validation and controller-served storage is deferred to Phase 7 (hardening), where the spec places upload validation.
 - **Jackson 3 in tests:** integration tests use a local `com.fasterxml…ObjectMapper` (Jackson 2 via jjwt) since Boot 4 exposes only a Jackson 3 mapper bean.
+
+## Phase 4 decisions
+
+- **`StockReservation` entity** (not in the spec's explicit model) tracks time-limited holds with an `expiresAt`, so the scheduled release job can find and free expired reservations. `InventoryItem` keeps only the aggregate on-hand/reserved counts.
+- **Optimistic locking + retry, not pessimistic:** each reservation attempt runs in its own `REQUIRES_NEW` transaction (invoked through a `@Lazy` self-proxy to cross the Spring AOP boundary), `saveAndFlush` forces the version check, and the caller retries up to 100× with jittered backoff on `OptimisticLockingFailureException`. `InsufficientStockException` (genuine sell-out) never retries. Verified: 20 threads → exactly 5 succeed.
+- **Guest carts** are keyed by an `X-Cart-Session` header (a client-generated UUID in localStorage). `/api/cart/**` is permitAll; the controller uses the JWT principal when present, else the session header. CORS allows `X-Cart-Session`.
+- **Merge trigger:** the frontend calls `POST /api/cart/merge` after login/register (rather than embedding merge in the login endpoint), keeping auth and cart concerns separate.
+- **Cart quantities are clamped to available stock** at add/update/merge time; actual stock holds happen later at checkout (`reserve`), per spec 5.2.

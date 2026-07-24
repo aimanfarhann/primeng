@@ -4,6 +4,7 @@ import { ButtonModule } from 'primeng/button';
 import { TagModule } from 'primeng/tag';
 import { CatalogService } from '@/app/core/catalog/catalog.service';
 import { ProductDetail as ProductDetailModel, VariantResponse } from '@/app/core/catalog/catalog.models';
+import { CartService } from '@/app/core/cart/cart.service';
 import { PricePipe } from '@/app/shared/price.pipe';
 
 @Component({
@@ -68,9 +69,12 @@ import { PricePipe } from '@/app/shared/price.pipe';
                             }
                         </div>
 
-                        <p-button label="Add to cart" icon="pi pi-shopping-cart" styleClass="w-full md:w-auto" [disabled]="!selectedVariant()" (onClick)="addToCart()" />
+                        <div class="flex gap-3">
+                            <p-button label="Add to cart" icon="pi pi-shopping-cart" [disabled]="!selectedVariant()" [loading]="adding()" (onClick)="addToCart()" />
+                            <a routerLink="/shop/cart"><p-button label="View cart" icon="pi pi-shopping-bag" [outlined]="true" /></a>
+                        </div>
                         @if (added()) {
-                            <div class="mt-3 text-green-600 dark:text-green-400"><i class="pi pi-check"></i> Added — full cart arrives with checkout.</div>
+                            <div class="mt-3 text-green-600 dark:text-green-400"><i class="pi pi-check"></i> Added to cart.</div>
                         }
                     </div>
                 </div>
@@ -82,12 +86,14 @@ import { PricePipe } from '@/app/shared/price.pipe';
 })
 export class ProductDetail implements OnInit {
     private readonly catalog = inject(CatalogService);
+    private readonly cart = inject(CartService);
     private readonly route = inject(ActivatedRoute);
 
     readonly product = signal<ProductDetailModel | null>(null);
     readonly loading = signal(true);
     readonly selectedAttrs = signal<Record<string, string>>({});
     readonly added = signal(false);
+    readonly adding = signal(false);
 
     readonly attributeKeys = computed(() => {
         const variants = this.product()?.variants ?? [];
@@ -141,7 +147,17 @@ export class ProductDetail implements OnInit {
     }
 
     addToCart(): void {
-        // Cart integration lands in Phase 4; this confirms the selection for now.
-        this.added.set(true);
+        const variant = this.selectedVariant();
+        if (!variant) {
+            return;
+        }
+        this.adding.set(true);
+        this.cart.addItem(variant.id, 1).subscribe({
+            next: () => {
+                this.adding.set(false);
+                this.added.set(true);
+            },
+            error: () => this.adding.set(false)
+        });
     }
 }

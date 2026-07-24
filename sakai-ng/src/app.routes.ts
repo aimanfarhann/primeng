@@ -7,6 +7,7 @@ import { Dashboard } from './app/pages/dashboard/dashboard';
 import { Documentation } from './app/pages/documentation/documentation';
 import { Landing } from './app/pages/landing/landing';
 import { Notfound } from './app/pages/notfound/notfound';
+import { Cart } from './app/pages/shop/cart';
 import { ProductDetail } from './app/pages/shop/product-detail';
 import { ProductList } from './app/pages/shop/product-list';
 
@@ -25,6 +26,7 @@ export const appRoutes: Routes = [
     },
     // Public storefront (no auth required)
     { path: 'shop', component: ProductList },
+    { path: 'shop/cart', component: Cart },
     { path: 'shop/:slug', component: ProductDetail },
     { path: 'landing', component: Landing },
     { path: 'notfound', component: Notfound },

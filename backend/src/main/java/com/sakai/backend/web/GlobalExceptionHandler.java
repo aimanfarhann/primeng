@@ -2,6 +2,7 @@ package com.sakai.backend.web;
 
 import com.sakai.backend.common.exception.BadRequestException;
 import com.sakai.backend.common.exception.ConflictException;
+import com.sakai.backend.common.exception.InsufficientStockException;
 import com.sakai.backend.common.exception.NotFoundException;
 import com.sakai.backend.common.exception.RateLimitException;
 import jakarta.validation.ConstraintViolationException;
@@ -61,6 +62,13 @@ public class GlobalExceptionHandler {
     public ProblemDetail handleConflict(ConflictException ex) {
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, ex.getMessage());
         problem.setTitle("Conflict");
+        return problem;
+    }
+
+    @ExceptionHandler(InsufficientStockException.class)
+    public ProblemDetail handleInsufficientStock(InsufficientStockException ex) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, ex.getMessage());
+        problem.setTitle("Out of Stock");
         return problem;
     }
 

@@ -118,3 +118,23 @@ Running log of each phase: what was built, what passed, what was deferred, what 
 - Add-to-cart button on detail is a placeholder confirmation → wired in Phase 4.
 
 **Phase 4 needs**: Cart/CartItem, guest carts (session token), merge-on-login, InventoryItem/StockMovement, 15-min reservation + scheduled release job, optimistic-lock reservation with retry + the 20-thread concurrency test, cart merge test.
+
+---
+
+## Phase 4 — Cart + Inventory ✅
+
+**Built (backend)**
+- Flyway `V4__cart_inventory.sql`: carts, cart_items, inventory_items (`chk` non-negative), stock_movements (append-only), stock_reservations.
+- Inventory: `InventoryItem` (rich reserve/release/deduct; available = on-hand − reserved), `StockMovement`, `StockReservation`. `InventoryService` — optimistic-lock retry via **self-injected `REQUIRES_NEW`** single-attempt mutations; writes a movement per change. `@EnableScheduling` + `ReservationReleaseJob` (sweeps expired reservations every minute; 15-min TTL).
+- Cart: `Cart`/`CartItem` (user or guest session), `CartService` — add/update/remove (stock-clamped), **merge-on-login** (sum + clamp, delete guest cart). `CartController` (`/api/cart`, guest via `X-Cart-Session`, `/merge`). `InventorySeeder` gives every variant 25–100 units.
+
+**Built (frontend)**
+- `core/cart` service (guest session token, cart signals) + models; cart page (`/shop/cart`) with qty/remove/subtotal; add-to-cart wired on product detail; cart badge in storefront header; merge-on-login called from login/register.
+
+**Passed (gate)**
+- `InventoryConcurrencyTest` — **20 threads racing for 5 units → exactly 5 successes, 15 out-of-stock, reserved=5, on-hand=5, available=0** (zero oversell).
+- `CartMergeTest` (2) — merge sums matching variants; clamps to available.
+- `ReservationExpiryTest` — expired reservation released, RELEASE movement written.
+- Live: guest add-to-cart → cart populated (itemCount, subtotal, availability). Inventory seeded for 161 variants.
+
+**Phase 5 needs**: Coupon/CouponRedemption, ShippingRate, tax; Order/OrderItem/OrderStatusHistory/Payment/PaymentWebhookEvent; totals engine (to the sen); `POST /checkout/session` (reserve) + `POST /orders` (Idempotency-Key); order state machine; MockPaymentProvider (hosted page + HMAC webhook) + BillplzPaymentProvider (fail-fast); webhook idempotency; the 5.1/5.5/5.6/5.8 tests.
