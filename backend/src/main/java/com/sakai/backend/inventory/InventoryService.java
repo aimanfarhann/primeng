@@ -97,6 +97,23 @@ public class InventoryService {
         });
     }
 
+    /**
+     * Returns goods to on-hand stock <em>within the caller's transaction</em> and
+     * writes a {@link StockMovementType#RETURN} movement. Used by refunds so the
+     * restock commits atomically with the order status change — unlike the
+     * reservation mutations, this deliberately joins the caller's transaction
+     * instead of running in its own {@code REQUIRES_NEW}. Must be called inside a
+     * transaction (e.g. from {@code OrderAdminService.refund}).
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void restock(UUID variantId, int quantity, String referenceType, UUID referenceId, String createdBy) {
+        InventoryItem item = requireItem(variantId);
+        item.receive(quantity);
+        inventoryRepository.save(item);
+        movementRepository.save(new StockMovement(variantId, StockMovementType.RETURN, quantity,
+                referenceType, referenceId, null, createdBy));
+    }
+
     @Transactional(readOnly = true)
     public InventoryItem getByVariant(UUID variantId) {
         return inventoryRepository.findByVariantId(variantId)

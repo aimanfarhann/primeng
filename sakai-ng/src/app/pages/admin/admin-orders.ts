@@ -2,7 +2,9 @@ import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
+import { CheckboxModule } from 'primeng/checkbox';
 import { DialogModule } from 'primeng/dialog';
+import { InputTextModule } from 'primeng/inputtext';
 import { SelectModule } from 'primeng/select';
 import { TableLazyLoadEvent, TableModule } from 'primeng/table';
 import { TagModule } from 'primeng/tag';
@@ -13,7 +15,7 @@ import { PricePipe } from '@/app/shared/price.pipe';
 @Component({
     selector: 'app-admin-orders',
     standalone: true,
-    imports: [FormsModule, ButtonModule, DialogModule, SelectModule, TableModule, TagModule, TimelineModule, PricePipe],
+    imports: [FormsModule, ButtonModule, CheckboxModule, DialogModule, InputTextModule, SelectModule, TableModule, TagModule, TimelineModule, PricePipe],
     template: `
         <div class="card">
             <div class="flex items-center justify-between mb-4">
@@ -73,7 +75,7 @@ import { PricePipe } from '@/app/shared/price.pipe';
                     </div>
                     <p-button label="Apply" icon="pi pi-arrow-right" [disabled]="!targetStatus" [loading]="working()" (onClick)="applyTransition()" />
                     @if (d.allowedTransitions.includes('REFUNDED') && d.paymentStatus === 'PAID') {
-                        <p-button label="Refund" icon="pi pi-undo" severity="danger" [outlined]="true" [loading]="working()" (onClick)="refund()" />
+                        <p-button label="Refund" icon="pi pi-undo" severity="danger" [outlined]="true" [loading]="working()" (onClick)="openRefund()" />
                     }
                 </div>
 
@@ -85,6 +87,27 @@ import { PricePipe } from '@/app/shared/price.pipe';
                     </ng-template>
                 </p-timeline>
             }
+        </p-dialog>
+
+        <p-dialog [(visible)]="refundDialogVisible" [modal]="true" [style]="{ width: '30rem' }" header="Refund order">
+            <div class="flex flex-col gap-3">
+                <div class="flex items-center gap-2">
+                    <p-checkbox [(ngModel)]="refundRestock" binary inputId="restock" />
+                    <label for="restock">Return items to inventory</label>
+                </div>
+                <div>
+                    <label class="block text-sm mb-1">Reason</label>
+                    <input pInputText class="w-full" [(ngModel)]="refundReason" placeholder="e.g. customer changed mind" />
+                </div>
+                <p class="text-xs text-muted-color m-0">
+                    Payment and order status are both marked REFUNDED. When ticked, the ordered
+                    quantity of every line is returned to on-hand with a RETURN movement in the audit trail.
+                </p>
+            </div>
+            <ng-template #footer>
+                <p-button label="Cancel" [text]="true" (onClick)="refundDialogVisible = false" />
+                <p-button label="Confirm refund" icon="pi pi-undo" severity="danger" [loading]="working()" (onClick)="confirmRefund()" />
+            </ng-template>
         </p-dialog>
     `
 })
@@ -100,6 +123,9 @@ export class AdminOrders {
 
     readonly rows = 10;
     dialogVisible = false;
+    refundDialogVisible = false;
+    refundRestock = false;
+    refundReason = '';
     statusFilter: string | null = null;
     targetStatus: string | null = null;
     private currentPage = 0;
@@ -149,17 +175,25 @@ export class AdminOrders {
         });
     }
 
-    refund(): void {
+    openRefund(): void {
+        this.refundRestock = false;
+        this.refundReason = '';
+        this.refundDialogVisible = true;
+    }
+
+    confirmRefund(): void {
         const detail = this.detail();
         if (!detail) {
             return;
         }
         this.working.set(true);
-        this.orderAdmin.refund(detail.orderNumber).subscribe({
+        this.orderAdmin.refund(detail.orderNumber, this.refundRestock, this.refundReason).subscribe({
             next: (updated) => {
                 this.detail.set(updated);
                 this.working.set(false);
-                this.messages.add({ severity: 'success', summary: 'Refunded', detail: 'Order and payment marked REFUNDED' });
+                this.refundDialogVisible = false;
+                const restocked = this.refundRestock ? ' Items returned to inventory.' : '';
+                this.messages.add({ severity: 'success', summary: 'Refunded', detail: 'Order and payment marked REFUNDED.' + restocked });
                 this.reload();
             },
             error: () => this.working.set(false)

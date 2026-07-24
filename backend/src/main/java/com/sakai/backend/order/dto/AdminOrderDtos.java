@@ -49,4 +49,8 @@ public final class AdminOrderDtos {
 
     public record TransitionRequest(@NotBlank String targetStatus, String reason) {
     }
+
+    /** Refund options: whether to return ordered quantities to stock, and a reason for the audit trail. */
+    public record RefundRequest(boolean restock, String reason) {
+    }
 }

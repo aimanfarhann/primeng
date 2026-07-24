@@ -5,6 +5,7 @@ import com.sakai.backend.order.OrderAdminService;
 import com.sakai.backend.order.OrderStatus;
 import com.sakai.backend.order.dto.AdminOrderDtos.OrderAdminDetail;
 import com.sakai.backend.order.dto.AdminOrderDtos.OrderAdminSummary;
+import com.sakai.backend.order.dto.AdminOrderDtos.RefundRequest;
 import com.sakai.backend.order.dto.AdminOrderDtos.TransitionRequest;
 import jakarta.validation.Valid;
 import org.springframework.data.domain.Page;
@@ -50,8 +51,12 @@ public class AdminOrderController {
     }
 
     @PostMapping("/{orderNumber}/refund")
-    public OrderAdminDetail refund(@PathVariable String orderNumber, Authentication authentication) {
-        return orderAdminService.refund(orderNumber, authentication.getName());
+    public OrderAdminDetail refund(@PathVariable String orderNumber,
+                                   @RequestBody(required = false) RefundRequest request,
+                                   Authentication authentication) {
+        boolean restock = request != null && request.restock();
+        String reason = request == null ? null : request.reason();
+        return orderAdminService.refund(orderNumber, authentication.getName(), restock, reason);
     }
 
     private OrderStatus parseStatus(String status) {

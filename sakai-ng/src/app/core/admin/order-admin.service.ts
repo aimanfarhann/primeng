@@ -61,7 +61,7 @@ export class OrderAdminService {
         return this.http.post<OrderAdminDetail>(`${this.api}/${orderNumber}/transition`, { targetStatus, reason });
     }
 
-    refund(orderNumber: string): Observable<OrderAdminDetail> {
-        return this.http.post<OrderAdminDetail>(`${this.api}/${orderNumber}/refund`, {});
+    refund(orderNumber: string, restock: boolean, reason: string): Observable<OrderAdminDetail> {
+        return this.http.post<OrderAdminDetail>(`${this.api}/${orderNumber}/refund`, { restock, reason });
     }
 }

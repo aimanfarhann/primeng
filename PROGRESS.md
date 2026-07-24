@@ -215,3 +215,22 @@ Running log of each phase: what was built, what passed, what was deferred, what 
 - **§5 coverage** (audited): 5.1 `orderItemPriceIsSnapshot…`; 5.2 `twentyThreadsRacing…`/`expiredReservations…`/`failedPaymentLeavesStockIntact`; 5.3 `orderMovesThroughFullLifecycle`/`illegalTransitionReturns409`; 5.4 `mergeSums…`/`mergeClamps…`; 5.5 `orderPlacementIsIdempotent`; 5.6 `successWebhookReplayedFiveTimes…`/`badWebhookSignatureIsRejected`; 5.7 `CouponServiceTest`×6 + totals caps; 5.8 `threeItemsAt3333…`/`taxAppliesToSubtotalMinusDiscountOnly…`; 5.9 `anotherUsersOrderReturns404…`/`adminRouteBlocksCustomer…`.
 
 **Status: all 8 phases (0–7) complete; every gate passed.**
+
+---
+
+# SPEC-2 — Refunds, Real Payments
+
+## Phase 8 — Refund and restock ✅
+
+**Built (backend)**
+- `POST /api/admin/orders/{orderNumber}/refund` now accepts `{ "restock": boolean, "reason": string }` (body optional; absent = no restock, today's behaviour).
+- `InventoryService.restock(variantId, qty, ref, refId, by)` — returns goods to on-hand and writes a `RETURN` movement (the enum's first caller). Declared `@Transactional(MANDATORY)` so it **joins the refund transaction**: money and goods commit together, unlike the `REQUIRES_NEW` reservation mutations.
+- `OrderAdminService.refund(...)` restocks the ordered quantity of every line when the flag is set; the reason is threaded into the status-history note.
+- Guard: restock only happens after the existing "only a PAID order can be refunded" check — and PAID is exactly when stock was deducted, so a never-deducted order can't reach the restock loop regardless of the flag.
+
+**Built (frontend)**
+- Refund button opens a confirmation dialog with a **"Return items to inventory"** checkbox (default off) and a **reason** field; the toast reports whether items were returned.
+
+**Passed (gate)**
+- `RefundRestockIntegrationTest` (4): (a) restock=true returns on-hand exactly once + one RETURN movement; (b) restock=false leaves stock untouched, no RETURN; (c) replaying the refund does not double-restock (payment already REFUNDED → rejected); (d) refunding a never-deducted (unpaid) order does not restock (guard). Existing `AdminOrderIntegrationTest` (no-body refund → restock=false) still green.
+- **Live (containerized)**: restock refund recovered on-hand 34→36 with a RETURN movement in `stock_movements`; no-restock refund left on-hand at 54 with zero RETURN movements. `ng build` clean.

@@ -2,6 +2,7 @@ package com.sakai.backend.order;
 
 import com.sakai.backend.common.exception.BadRequestException;
 import com.sakai.backend.common.exception.NotFoundException;
+import com.sakai.backend.inventory.InventoryService;
 import com.sakai.backend.order.dto.AdminOrderDtos.OrderAdminDetail;
 import com.sakai.backend.order.dto.AdminOrderDtos.OrderAdminSummary;
 import com.sakai.backend.order.dto.AdminOrderDtos.OrderItemLine;
@@ -24,22 +25,28 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class OrderAdminService {
 
+    /** Reference type recorded on stock movements tied to an order (matches reserve/deduct). */
+    private static final String ORDER_REF = "ORDER";
+
     private final OrderRepository orderRepository;
     private final OrderItemRepository orderItemRepository;
     private final OrderStatusHistoryRepository historyRepository;
     private final PaymentRepository paymentRepository;
     private final OrderStateMachine stateMachine;
     private final PaymentProvider paymentProvider;
+    private final InventoryService inventoryService;
 
     public OrderAdminService(OrderRepository orderRepository, OrderItemRepository orderItemRepository,
                              OrderStatusHistoryRepository historyRepository, PaymentRepository paymentRepository,
-                             OrderStateMachine stateMachine, PaymentProvider paymentProvider) {
+                             OrderStateMachine stateMachine, PaymentProvider paymentProvider,
+                             InventoryService inventoryService) {
         this.orderRepository = orderRepository;
         this.orderItemRepository = orderItemRepository;
         this.historyRepository = historyRepository;
         this.paymentRepository = paymentRepository;
         this.stateMachine = stateMachine;
         this.paymentProvider = paymentProvider;
+        this.inventoryService = inventoryService;
     }
 
     @Transactional(readOnly = true)
@@ -62,12 +69,20 @@ public class OrderAdminService {
     }
 
     /**
-     * Refunds a paid order: the (mock) gateway refund runs, then payment and order
-     * status move to REFUNDED in one transaction. The active provider's refund is
-     * local; a real HTTP provider would move that call outside the transaction.
+     * Refunds a paid order: the gateway refund runs, then payment and order status
+     * move to REFUNDED in one transaction. When {@code restock} is true the ordered
+     * quantity of every line is returned to on-hand (a RETURN movement per item)
+     * <em>in the same transaction</em>, so money and goods commit together.
+     *
+     * <p>Restock is guarded by the PAID check below: only a PAID order can be
+     * refunded, and PAID is exactly when stock was deducted — so an order that
+     * never deducted can never reach the restock loop, regardless of the flag.
+     *
+     * <p>Idempotency: a replay finds the payment already REFUNDED and is rejected
+     * here, so stock is never returned twice.
      */
     @Transactional
-    public OrderAdminDetail refund(String orderNumber, String changedBy) {
+    public OrderAdminDetail refund(String orderNumber, String changedBy, boolean restock, String reason) {
         Order order = require(orderNumber);
         Payment payment = paymentRepository.findFirstByOrderIdOrderByCreatedAtDesc(order.getId())
                 .orElseThrow(() -> new BadRequestException("No payment to refund"));
@@ -80,8 +95,18 @@ public class OrderAdminService {
         }
         payment.markRefunded();
         paymentRepository.save(payment);
-        stateMachine.transition(order, OrderStatus.REFUNDED, changedBy, "Refund " + result.reference());
+        if (restock) {
+            for (OrderItem item : orderItemRepository.findByOrderIdOrderByCreatedAtAsc(order.getId())) {
+                inventoryService.restock(item.getVariantId(), item.getQuantity(), ORDER_REF, order.getId(), changedBy);
+            }
+        }
+        stateMachine.transition(order, OrderStatus.REFUNDED, changedBy, refundNote(reason, result.reference()));
         return toDetail(order);
+    }
+
+    private String refundNote(String reason, String reference) {
+        String base = "Refund " + reference;
+        return (reason == null || reason.isBlank()) ? base : base + " — " + reason.trim();
     }
 
     private OrderAdminDetail toDetail(Order order) {
