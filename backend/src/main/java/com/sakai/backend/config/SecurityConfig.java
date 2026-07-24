@@ -57,6 +57,9 @@ public class SecurityConfig {
                         .requestMatchers("/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/products", "/api/products/**", "/api/categories").permitAll()
                         .requestMatchers("/api/cart", "/api/cart/**").permitAll() // guests use X-Cart-Session
+                        .requestMatchers("/api/checkout/**", "/api/orders").permitAll() // guest checkout
+                        .requestMatchers("/api/webhooks/**", "/mock-gateway/**").permitAll() // signature-verified
+                        .requestMatchers(HttpMethod.GET, "/api/payments/*/status").permitAll()
                         .anyRequest().authenticated())
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .exceptionHandling(handling -> handling.authenticationEntryPoint(authenticationEntryPoint))
@@ -70,7 +73,7 @@ public class SecurityConfig {
         CorsConfiguration configuration = new CorsConfiguration();
         configuration.setAllowedOrigins(allowedOrigins);
         configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
-        configuration.setAllowedHeaders(List.of("Authorization", "Content-Type", "Accept", "X-Cart-Session"));
+        configuration.setAllowedHeaders(List.of("Authorization", "Content-Type", "Accept", "X-Cart-Session", "Idempotency-Key"));
         configuration.setExposedHeaders(List.of("Authorization"));
         configuration.setAllowCredentials(true);
         configuration.setMaxAge(3600L);

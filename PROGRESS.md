@@ -138,3 +138,27 @@ Running log of each phase: what was built, what passed, what was deferred, what 
 - Live: guest add-to-cart → cart populated (itemCount, subtotal, availability). Inventory seeded for 161 variants.
 
 **Phase 5 needs**: Coupon/CouponRedemption, ShippingRate, tax; Order/OrderItem/OrderStatusHistory/Payment/PaymentWebhookEvent; totals engine (to the sen); `POST /checkout/session` (reserve) + `POST /orders` (Idempotency-Key); order state machine; MockPaymentProvider (hosted page + HMAC webhook) + BillplzPaymentProvider (fail-fast); webhook idempotency; the 5.1/5.5/5.6/5.8 tests.
+
+---
+
+## Phase 5 — Checkout, Orders, Payment ✅
+
+**Built (backend)**
+- Flyway `V5`: coupons, coupon_redemptions, shipping_rates (seeded W/E-MY tiers), orders (jsonb address snapshots), order_items (jsonb attr snapshot), order_status_history, payments, payment_webhook_events, idempotency_keys; seeds coupons WELCOME10/SAVE20.
+- **Totals engine** `CheckoutCalculator` (pure, to the sen, HALF_UP); `CouponService` (validate/compute/atomic redeem, 5.7); `ShippingService` (region+weight).
+- **Orders**: `Order`/`OrderItem`/`OrderStatusHistory`; `OrderStateMachine` (5.3, only mutator, 409 on illegal); `OrderNumberGenerator` (ORD-YYYYMMDD-NNNN); `CheckoutService.placeOrder` (snapshot prices 5.1, reserve stock 5.2, redeem coupon, totals 5.8, payment intent).
+- **Idempotency** (5.5): `IdempotencyService` (hash+store), `Idempotency-Key` on `POST /orders` (replay 200 / different-body 422). Uses Boot 4's Jackson 3 mapper (handles `Instant`).
+- **Payments** (5.6): `PaymentProvider` iface; `MockPaymentProvider` (hosted `/mock-gateway/pay/{intentId}`, fires HMAC-signed webhook) default; `BillplzPaymentProvider` fail-fast when creds absent; `PaymentService.processWebhook` verifies signature → persists event → dedups by event id → PAID + deduct stock, else FAILED; webhook returns 401 (bad sig) / 200 (accepted).
+- Endpoints: `/api/checkout/{shipping-options,session}`, `POST /api/orders`, `/api/me/orders[/{n}]` (ownership 404, 5.9), `/api/payments/{n}/status`, `/api/webhooks/payment/{provider}`, `/mock-gateway/**`.
+
+**Built (frontend)**
+- `core/checkout` service; 1-page checkout (address + region + shipping options + coupon + live summary) → redirect to gateway; order-confirmation page (polls status).
+
+**Passed (gate)**
+- `TotalsTest` (4) — 5.8 to the sen (99.99/15.00/5.10/8.00/98.09) + capping.
+- `CheckoutIntegrationTest` (6) — order→webhook PAID+deduct-once on **5× replay**; fail leaves stock intact; bad-signature 401; idempotent orders (200/422); price snapshot (5.1); ownership 404 (5.9).
+- Full suite **22/22 green**. Browser E2E (`scratchpad/e2e-phase5.mjs`) **6/6**: real purchase login→cart→checkout→mock gateway→PAID confirmation.
+
+**Deferred**: `/checkout/session` previews totals + validates availability; stock is reserved at **order placement** (tied to the durable order) rather than the session — see DECISIONS. Refunds → Phase 6.
+
+**Phase 6 needs**: admin order list/detail + status transitions + refunds; inventory adjust UI; dashboard metrics; coupon admin CRUD.

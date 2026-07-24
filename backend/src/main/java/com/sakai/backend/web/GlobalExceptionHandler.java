@@ -5,6 +5,8 @@ import com.sakai.backend.common.exception.ConflictException;
 import com.sakai.backend.common.exception.InsufficientStockException;
 import com.sakai.backend.common.exception.NotFoundException;
 import com.sakai.backend.common.exception.RateLimitException;
+import com.sakai.backend.common.exception.UnprocessableEntityException;
+import com.sakai.backend.order.IllegalOrderTransitionException;
 import jakarta.validation.ConstraintViolationException;
 import java.util.HashMap;
 import java.util.Map;
@@ -72,10 +74,24 @@ public class GlobalExceptionHandler {
         return problem;
     }
 
+    @ExceptionHandler(IllegalOrderTransitionException.class)
+    public ProblemDetail handleIllegalTransition(IllegalOrderTransitionException ex) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, ex.getMessage());
+        problem.setTitle("Illegal Order Transition");
+        return problem;
+    }
+
     @ExceptionHandler(RateLimitException.class)
     public ProblemDetail handleRateLimit(RateLimitException ex) {
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.TOO_MANY_REQUESTS, ex.getMessage());
         problem.setTitle("Too Many Requests");
+        return problem;
+    }
+
+    @ExceptionHandler(UnprocessableEntityException.class)
+    public ProblemDetail handleUnprocessable(UnprocessableEntityException ex) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.UNPROCESSABLE_CONTENT, ex.getMessage());
+        problem.setTitle("Unprocessable Entity");
         return problem;
     }
 

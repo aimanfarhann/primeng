@@ -64,6 +64,12 @@ app:
   inventory:
     reservation-ttl-ms: 900000          # 15 minutes
     release-job-interval-ms: 60000      # scheduled release sweep every minute
+  backend:
+    base-url: ${APP_BACKEND_BASE_URL:http://localhost:8080}
+  payment:
+    provider: ${APP_PAYMENT_PROVIDER:mock}   # mock | billplz
+    mock:
+      webhook-secret: ${MOCK_WEBHOOK_SECRET:mock_webhook_secret_change_me_please_0123456789}
   mail:
     from: ${APP_MAIL_FROM:no-reply@sakai.dev}
   frontend:

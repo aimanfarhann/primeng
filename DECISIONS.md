@@ -63,3 +63,14 @@ Every place the code and spec conflicted, or the spec was ambiguous, with the re
 - **Guest carts** are keyed by an `X-Cart-Session` header (a client-generated UUID in localStorage). `/api/cart/**` is permitAll; the controller uses the JWT principal when present, else the session header. CORS allows `X-Cart-Session`.
 - **Merge trigger:** the frontend calls `POST /api/cart/merge` after login/register (rather than embedding merge in the login endpoint), keeping auth and cart concerns separate.
 - **Cart quantities are clamped to available stock** at add/update/merge time; actual stock holds happen later at checkout (`reserve`), per spec 5.2.
+
+## Phase 5 decisions
+
+- **Reservation timing:** `POST /checkout/session` previews totals and validates availability; stock is actually **reserved at order placement** (`POST /orders`, tied to the durable order id), not at the session. Rationale: the hold belongs to the order, not a transient session — simpler lifecycle (reserve → deduct on PAID → release on fail/expiry), and the gate (PAID+deduct, fail-intact, replay-once) is fully satisfied. The 15-min release job still frees abandoned holds.
+- **Idempotency serialization:** `IdempotencyService` uses Boot 4's Jackson 3 `ObjectMapper` bean (handles `Instant`); a bare Jackson-2 mapper failed on `OrderResponse.placedAt`.
+- **CORS headers:** the SPA sends `Idempotency-Key` and `X-Cart-Session`, so both are added to the allowed headers.
+- **Order state machine** is the sole mutator of `Order.status` (package-private `applyStatus`); every transition writes history; illegal transitions → 409.
+- **Address/attribute snapshots** stored as `jsonb` (`AddressSnapshot` record, `Map<String,String>`); order totals/prices are frozen at placement (5.1) and never recomputed.
+- **Webhook exactly-once:** dedup by unique `provider_event_id` + processing inside one transaction, so a concurrent duplicate rolls back — the browser redirect never changes state (5.6).
+- **`UNPROCESSABLE_CONTENT`:** Spring 7 renamed `UNPROCESSABLE_ENTITY`; still 422.
+- **Billplz** provider constructed only when `app.payment.provider=billplz`, failing fast at startup if `BILLPLZ_API_KEY`/`BILLPLZ_X_SIGNATURE` are missing (never at request time).
