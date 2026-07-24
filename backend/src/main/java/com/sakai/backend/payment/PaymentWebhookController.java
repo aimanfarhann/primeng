@@ -1,13 +1,15 @@
 package com.sakai.backend.payment;
 
 import com.sakai.backend.payment.PaymentService.WebhookOutcome;
+import jakarta.servlet.http.HttpServletRequest;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -27,13 +29,15 @@ public class PaymentWebhookController {
     }
 
     @PostMapping("/payment/{provider}")
-    public ResponseEntity<Void> receive(@PathVariable String provider,
-                                        @RequestBody String rawBody,
-                                        @RequestHeader Map<String, String> headers) {
-        Map<String, String> lowerCaseHeaders = new HashMap<>();
-        headers.forEach((k, v) -> lowerCaseHeaders.put(k.toLowerCase(), v));
+    public ResponseEntity<Void> receive(@PathVariable String provider, HttpServletRequest request) throws IOException {
+        // Read the raw body directly so both JSON (mock) and form-encoded (Billplz)
+        // callbacks work and the exact bytes are available for signature verification.
+        String rawBody = new String(request.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
+        Map<String, String> headers = new HashMap<>();
+        Collections.list(request.getHeaderNames())
+                .forEach(name -> headers.put(name.toLowerCase(), request.getHeader(name)));
 
-        WebhookOutcome outcome = paymentService.processWebhook(provider, rawBody, lowerCaseHeaders);
+        WebhookOutcome outcome = paymentService.processWebhook(provider, rawBody, headers);
         if (outcome == WebhookOutcome.INVALID_SIGNATURE) {
             return ResponseEntity.status(401).build();
         }

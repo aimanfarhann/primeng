@@ -234,3 +234,19 @@ Running log of each phase: what was built, what passed, what was deferred, what 
 **Passed (gate)**
 - `RefundRestockIntegrationTest` (4): (a) restock=true returns on-hand exactly once + one RETURN movement; (b) restock=false leaves stock untouched, no RETURN; (c) replaying the refund does not double-restock (payment already REFUNDED → rejected); (d) refunding a never-deducted (unpaid) order does not restock (guard). Existing `AdminOrderIntegrationTest` (no-body refund → restock=false) still green.
 - **Live (containerized)**: restock refund recovered on-hand 34→36 with a RETURN movement in `stock_movements`; no-restock refund left on-hand at 54 with zero RETURN movements. `ng build` clean.
+
+## Phase 9 — Billplz sandbox ✅
+
+**Built (backend)**
+- `BillplzPaymentProvider` implemented against the sandbox Bills API v3: `createIntent` ensures a collection (configured `BILLPLZ_COLLECTION_ID` or lazy-created "Sakai Store"), creates a bill (amount in **sen**, customer email, `callback_url` → `/api/webhooks/payment/billplz`, `redirect_url` → `/shop/order/{n}`, `reference_1` = order number), and returns the bill URL as the hosted page.
+- `verifyWebhook` verifies the **X-Signature** (HMAC-SHA256 over params sorted by key, `key+value` joined by `|`) before anything else, then feeds the unchanged pipeline (persist → dedupe on `billId_state` → paid→PAID). `refund` is a recorded **manual** refund (reference `MANUAL`).
+- `PaymentWebhookController` now reads the raw body from the input stream so form-encoded (Billplz) and JSON (mock) callbacks both verify against exact bytes.
+- Config: `BILLPLZ_API_KEY`, `BILLPLZ_X_SIGNATURE_KEY`, `BILLPLZ_COLLECTION_ID` (optional), `BILLPLZ_SANDBOX`. Fails fast at startup naming the missing variable. API key never logged. **Mock stays the default and the tested path.**
+
+**Docs**: `docs/billplz-sandbox-checklist.md` (live sandbox verification steps); README "Swapping in Billplz" + `.env.example` updated.
+
+**Passed (gate)**
+- `BillplzPaymentProviderTest` (6): sen round-trip (RM 98.09 ↔ 9809), signature valid/tampered/missing, fail-fast on missing API key and signature key.
+- **No regression with provider=mock**: `CheckoutIntegrationTest` (mock webhook 5×-replay / fail / bad-sig 401) green after the controller's raw-body change.
+- **Live fail-fast**: booting with `APP_PAYMENT_PROVIDER=billplz` and blank creds aborts context refresh with `IllegalStateException: app.payment.provider=billplz but BILLPLZ_API_KEY is not set` (exit 1).
+- Real sandbox credentials are not present in `.env`, so the live checklist was not executed; the checklist document describes the end-to-end steps for when they are.

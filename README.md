@@ -117,15 +117,24 @@ The payment provider is an interface (`PaymentProvider`) selected at startup by
 1. Set the provider and credentials in `.env`:
    ```dotenv
    APP_PAYMENT_PROVIDER=billplz
-   BILLPLZ_API_KEY=your_sandbox_api_key
-   BILLPLZ_X_SIGNATURE=your_x_signature_key
+   BILLPLZ_SANDBOX=true
+   BILLPLZ_API_KEY=your_sandbox_secret_key
+   BILLPLZ_X_SIGNATURE_KEY=your_x_signature_key
+   # BILLPLZ_COLLECTION_ID=optional; lazily created if omitted
    ```
 2. Restart the API. `BillplzPaymentProvider` is now wired in; it **fails fast at
-   startup** if either credential is blank, so a misconfiguration never reaches a
-   customer at request time.
+   startup, naming the missing variable**, if a credential is blank — a
+   misconfiguration never reaches a customer at request time. The API key is never
+   logged.
 
-No other code changes are required — checkout, the webhook endpoint, and the order
-state machine are provider-agnostic.
+`createIntent` creates a Billplz bill (amount in sen) and redirects the shopper to
+its hosted page; the callback flips the order to PAID through the same webhook
+pipeline as the mock. **Refunds are manual**: Billplz sandbox v3 has no refund API,
+so a refund marks the payment/order REFUNDED locally with reference `MANUAL` — you
+must complete the money movement in the Billplz dashboard. No other code changes are
+required; checkout, the webhook endpoint, and the order state machine are
+provider-agnostic. See [docs/billplz-sandbox-checklist.md](docs/billplz-sandbox-checklist.md)
+to verify a live sandbox payment end to end.
 
 ---
 
