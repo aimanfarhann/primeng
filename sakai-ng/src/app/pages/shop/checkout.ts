@@ -7,6 +7,7 @@ import { SelectModule } from 'primeng/select';
 import { AuthService } from '@/app/core/auth/auth.service';
 import { CartService } from '@/app/core/cart/cart.service';
 import { AddressInput, CheckoutService, CheckoutSummary, ShippingOption } from '@/app/core/checkout/checkout.service';
+import { SeoService } from '@/app/core/seo/seo.service';
 import { PricePipe } from '@/app/shared/price.pipe';
 
 @Component({
@@ -91,6 +92,7 @@ export class Checkout implements OnInit {
     private readonly checkout = inject(CheckoutService);
     private readonly cart = inject(CartService);
     private readonly router = inject(Router);
+    private readonly seo = inject(SeoService);
     readonly auth = inject(AuthService);
 
     readonly options = signal<ShippingOption[]>([]);
@@ -110,6 +112,11 @@ export class Checkout implements OnInit {
     ];
 
     ngOnInit(): void {
+        this.seo.setPage({
+            title: 'Checkout — Sakai Store',
+            description: 'Enter your shipping details and pay securely to place your Sakai Store order.',
+            canonicalPath: '/shop/checkout'
+        });
         this.cart.load();
         this.refresh();
     }

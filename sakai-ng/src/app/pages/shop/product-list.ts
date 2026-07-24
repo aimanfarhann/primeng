@@ -11,6 +11,7 @@ import { AuthService } from '@/app/core/auth/auth.service';
 import { CatalogService } from '@/app/core/catalog/catalog.service';
 import { CategoryResponse, ProductSummary } from '@/app/core/catalog/catalog.models';
 import { CartService } from '@/app/core/cart/cart.service';
+import { SeoService } from '@/app/core/seo/seo.service';
 import { PricePipe } from '@/app/shared/price.pipe';
 import { StarRating } from '@/app/shared/star-rating';
 
@@ -113,6 +114,7 @@ export class ProductList implements OnInit {
     private readonly catalog = inject(CatalogService);
     private readonly router = inject(Router);
     private readonly route = inject(ActivatedRoute);
+    private readonly seo = inject(SeoService);
     readonly authService = inject(AuthService);
     readonly cart = inject(CartService);
 
@@ -143,8 +145,22 @@ export class ProductList implements OnInit {
         });
         this.search = this.route.snapshot.queryParamMap.get('q') ?? '';
         this.selectedCategory = this.route.snapshot.queryParamMap.get('categorySlug');
+        this.applySeo();
         this.cart.load();
         this.load();
+    }
+
+    private applySeo(): void {
+        const title = this.search
+            ? `Search: ${this.search} — Sakai Store`
+            : this.selectedCategory
+              ? `${this.selectedCategory} — Sakai Store`
+              : 'Shop all products — Sakai Store';
+        this.seo.setPage({
+            title,
+            description: 'Browse the Sakai Store catalogue. Filter by category and price, sort by rating or price, and search by keyword.',
+            canonicalPath: '/shop/products'
+        });
     }
 
     applyFilters(): void {

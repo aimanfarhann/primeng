@@ -17,14 +17,25 @@ Market context is **Malaysia** — currency MYR (`RM 1,234.56`), timezone
 
 ## Features
 
-**Storefront** — product listing with search / filter / sort / pagination, product
-detail with variant selection, cart (guest + authenticated with merge-on-login),
-one-page checkout with coupons and shipping tiers, mock-gateway payment, order
-confirmation, register / login / logout / forgot-password.
+**Storefront** — merchandised home (hero, featured collections, best sellers, new
+arrivals); product listing with full-text search (typo-tolerant fallback +
+autocomplete), filter / sort / pagination; product detail with variant selection,
+ratings & reviews, related and frequently-bought-together strips, recently-viewed,
+wishlist and back-in-stock alerts; cart (guest + authenticated with merge-on-login);
+one-page checkout with coupons and shipping tiers; mock or Billplz-sandbox payment;
+order confirmation and guest order tracking; account order history with **invoice PDF
+download** and self-service **returns (RMA)**; register / login / logout /
+forgot-password. Transactional **email** at order, payment, shipment, delivery,
+refund, back-in-stock, abandoned-cart and return events. SEO: per-route titles /
+meta / canonical, Product & Organization/WebSite JSON-LD, `sitemap.xml`, `robots.txt`.
 
-**Admin** — dashboard metrics, product & variant CRUD with image upload, category
-management, inventory adjustment (audited), order list / detail / status
-transitions / refunds, coupon management.
+**Admin** — dashboard metrics (incl. low-stock); product & variant CRUD with image
+upload and **CSV import (dry-run) / export**; category and collection management;
+inventory adjustment and **low-stock report**; order list / detail / status
+transitions / **refunds with optional restock** / invoice download; **returns**
+queue (approve / reject / receive / proportional refund + restock); coupon
+management; review moderation; **sales reports** (revenue / orders / units / AOV by
+day, top products, revenue by category, CSV export); append-only **admin audit log**.
 
 ---
 

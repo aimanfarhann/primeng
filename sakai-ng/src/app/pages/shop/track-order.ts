@@ -5,6 +5,7 @@ import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
 import { TagModule } from 'primeng/tag';
 import { CheckoutService, OrderResponse } from '@/app/core/checkout/checkout.service';
+import { SeoService } from '@/app/core/seo/seo.service';
 import { PricePipe } from '@/app/shared/price.pipe';
 
 /**
@@ -75,6 +76,7 @@ import { PricePipe } from '@/app/shared/price.pipe';
 export class TrackOrder {
     private readonly checkout = inject(CheckoutService);
     private readonly route = inject(ActivatedRoute);
+    private readonly seo = inject(SeoService);
 
     orderNumber = '';
     email = '';
@@ -83,6 +85,11 @@ export class TrackOrder {
     readonly loading = signal(false);
 
     constructor() {
+        this.seo.setPage({
+            title: 'Track your order — Sakai Store',
+            description: 'Look up your Sakai Store order status and shipment tracking by order number and email.',
+            canonicalPath: '/shop/track'
+        });
         const fromLink = this.route.snapshot.queryParamMap.get('order');
         if (fromLink) {
             this.orderNumber = fromLink;

@@ -1,6 +1,7 @@
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterModule } from '@angular/router';
+import { SeoService } from '@/app/core/seo/seo.service';
 import { MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
@@ -117,13 +118,14 @@ import { recordRecentlyViewed } from './recently-viewed';
         </div>
     `
 })
-export class ProductDetail implements OnInit {
+export class ProductDetail implements OnInit, OnDestroy {
     private readonly catalog = inject(CatalogService);
     private readonly cart = inject(CartService);
     private readonly recovery = inject(RecoveryService);
     private readonly auth = inject(AuthService);
     private readonly messages = inject(MessageService);
     private readonly route = inject(ActivatedRoute);
+    private readonly seo = inject(SeoService);
 
     readonly product = signal<ProductDetailModel | null>(null);
     readonly loading = signal(true);
@@ -209,6 +211,7 @@ export class ProductDetail implements OnInit {
                 this.product.set(product);
                 this.loading.set(false);
                 recordRecentlyViewed(product.slug);
+                this.applySeo(product);
                 this.catalog.related(slug).subscribe((r) => this.related.set(r));
                 this.catalog.boughtTogether(slug).subscribe((b) => this.boughtTogether.set(b));
             },
@@ -217,6 +220,49 @@ export class ProductDetail implements OnInit {
         if (this.isLoggedIn()) {
             this.recovery.wishlist().subscribe((items) => this.wishlistedIds.set(new Set(items.map((i) => i.variantId))));
         }
+    }
+
+    ngOnDestroy(): void {
+        this.seo.clearJsonLd('product');
+    }
+
+    /** Title/description/canonical plus Product JSON-LD (name, image, sku, offer, rating). */
+    private applySeo(product: ProductDetailModel): void {
+        const canonicalPath = `/shop/${product.slug}`;
+        const price = product.variants[0]?.price ?? product.minPrice ?? 0;
+        const inStock = product.variants.some((v) => v.available > 0);
+        this.seo.setPage({
+            title: `${product.name} — Sakai Store`,
+            description: (product.description ?? `Buy ${product.name} at Sakai Store.`).slice(0, 160),
+            canonicalPath,
+            ogType: 'product'
+        });
+        const jsonLd: Record<string, unknown> = {
+            '@context': 'https://schema.org',
+            '@type': 'Product',
+            name: product.name,
+            description: product.description ?? '',
+            sku: product.variants[0]?.sku ?? '',
+            brand: { '@type': 'Brand', name: product.brand ?? 'Sakai Store' },
+            offers: {
+                '@type': 'Offer',
+                priceCurrency: 'MYR',
+                price: Number(price).toFixed(2),
+                availability: inStock ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock'
+            }
+        };
+        const image = this.currentImage();
+        if (image) {
+            jsonLd['image'] = image;
+        }
+        if (product.ratingCount > 0) {
+            jsonLd['aggregateRating'] = {
+                '@type': 'AggregateRating',
+                ratingValue: product.ratingAverage,
+                reviewCount: product.ratingCount
+            };
+        }
+        this.seo.setJsonLd('product', jsonLd);
     }
 
     attributeValues(attr: string): string[] {

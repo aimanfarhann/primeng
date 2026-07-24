@@ -5,6 +5,7 @@ import { ButtonModule } from 'primeng/button';
 import { InputNumberModule } from 'primeng/inputnumber';
 import { CartService } from '@/app/core/cart/cart.service';
 import { CartItemResponse } from '@/app/core/cart/cart.models';
+import { SeoService } from '@/app/core/seo/seo.service';
 import { PricePipe } from '@/app/shared/price.pipe';
 
 @Component({
@@ -67,8 +68,14 @@ import { PricePipe } from '@/app/shared/price.pipe';
 })
 export class Cart implements OnInit {
     readonly cart = inject(CartService);
+    private readonly seo = inject(SeoService);
 
     ngOnInit(): void {
+        this.seo.setPage({
+            title: 'Your cart — Sakai Store',
+            description: 'Review the items in your shopping cart and proceed to a secure checkout at Sakai Store.',
+            canonicalPath: '/shop/cart'
+        });
         this.cart.load();
     }
 

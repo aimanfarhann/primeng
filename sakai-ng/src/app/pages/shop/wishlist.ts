@@ -5,6 +5,7 @@ import { ButtonModule } from 'primeng/button';
 import { TagModule } from 'primeng/tag';
 import { CartService } from '@/app/core/cart/cart.service';
 import { RecoveryService, WishlistItem } from '@/app/core/recovery/recovery.service';
+import { SeoService } from '@/app/core/seo/seo.service';
 import { PricePipe } from '@/app/shared/price.pipe';
 
 /** Public storefront wishlist page. Server-side per user, so it survives logout/login. */
@@ -57,10 +58,16 @@ export class Wishlist implements OnInit {
     private readonly recovery = inject(RecoveryService);
     private readonly cart = inject(CartService);
     private readonly messages = inject(MessageService);
+    private readonly seo = inject(SeoService);
 
     readonly items = signal<WishlistItem[]>([]);
 
     ngOnInit(): void {
+        this.seo.setPage({
+            title: 'Your wishlist — Sakai Store',
+            description: 'The items you saved for later at Sakai Store. Move them to your cart when you are ready.',
+            canonicalPath: '/shop/wishlist'
+        });
         this.load();
     }
 

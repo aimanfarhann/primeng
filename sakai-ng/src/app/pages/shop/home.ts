@@ -5,6 +5,7 @@ import { AutoCompleteModule, AutoCompleteCompleteEvent } from 'primeng/autocompl
 import { ButtonModule } from 'primeng/button';
 import { CatalogService } from '@/app/core/catalog/catalog.service';
 import { CollectionResponse, HomepageResponse } from '@/app/core/catalog/catalog.models';
+import { SeoService } from '@/app/core/seo/seo.service';
 import { ProductStrip } from './product-strip';
 
 /** Server-driven merchandised storefront home: hero, featured collections, best sellers, new arrivals. */
@@ -57,12 +58,18 @@ import { ProductStrip } from './product-strip';
 export class Home implements OnInit {
     private readonly catalog = inject(CatalogService);
     private readonly router = inject(Router);
+    private readonly seo = inject(SeoService);
 
     readonly data = signal<HomepageResponse | null>(null);
     readonly suggestions = signal<string[]>([]);
     query = '';
 
     ngOnInit(): void {
+        this.seo.setPage({
+            title: 'Sakai Store — Electronics, Audio & Accessories',
+            description: 'Discover best sellers, new arrivals and curated collections at Sakai Store. Fast checkout and easy returns.',
+            canonicalPath: '/shop'
+        });
         this.catalog.homepage().subscribe((d) => this.data.set(d));
     }
 

@@ -2,12 +2,37 @@
 <html lang="en">
     <head>
         <meta charset="utf-8" />
-        <title>Sakai - PrimeNG</title>
+        <title>Sakai Store</title>
         <base href="/" />
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <meta name="description" content="Sakai Store — shop electronics, audio and accessories with fast checkout and easy returns." />
         <link rel="preconnect" href="https://primefaces.org" />
         <link rel="icon" type="image/x-icon" href="https://primefaces.org/cdn/primeng/images/favicon.png" />
         <link href="https://fonts.cdnfonts.com/css/lato" rel="stylesheet" />
+        <!-- Site-level structured data (present in the served HTML on every route). Per-product
+             Product JSON-LD is injected client-side; full crawl parity needs SSR (see DECISIONS.md). -->
+        <script type="application/ld+json">
+            {
+                "@context": "https://schema.org",
+                "@type": "Organization",
+                "name": "Sakai Store",
+                "url": "http://localhost:4200",
+                "logo": "https://primefaces.org/cdn/primeng/images/favicon.png"
+            }
+        </script>
+        <script type="application/ld+json">
+            {
+                "@context": "https://schema.org",
+                "@type": "WebSite",
+                "name": "Sakai Store",
+                "url": "http://localhost:4200",
+                "potentialAction": {
+                    "@type": "SearchAction",
+                    "target": "http://localhost:4200/shop/products?q={search_term_string}",
+                    "query-input": "required name=search_term_string"
+                }
+            }
+        </script>
     </head>
 
     <body>

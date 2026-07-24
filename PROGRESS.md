@@ -333,3 +333,32 @@ Running log of each phase: what was built, what passed, what was deferred, what 
 - `CsvTest` (4): quoting on comma/quote/newline, embedded-comma + escaped-quote parse, line↔parse round-trip, quoted field spanning newlines. `ProductCsvImportIntegrationTest` (3): **a file with one bad row in dry-run reports it and writes nothing**; commit creates then re-import upserts by SKU (no duplicate); unknown category + duplicate-SKU-in-file reported as errors. `SalesReportIntegrationTest` (2): net = gross − refunds and a **fully refunded order nets to zero** (before/after deltas), CSV has header + TOTAL. `InvoiceIntegrationTest` (1): admin gets `%PDF`, owner gets `%PDF`, another customer **404**. `AdminAuditIntegrationTest` (2): an admin mutation is recorded (admin, POST, 200, entityType); reads are not audited. `LowStockIntegrationTest` (2): scarce variant on the report (healthy excluded); dashboard count rises by one.
 - Full suite **82 green (0 failures/0 errors)**; JaCoCo bundle **LINE 0.806 ≥ 0.70**; `ng build` production clean.
 - **Live gate** (rebuilt container, real sakai DB): Flyway history shows **V11 "store ops" executed** (`low_stock_threshold` column + `admin_audit_log` table present). `GET /reports/sales` → gross 2728.74 − refunds 1081.30 = **net 1647.44**, AOV 2728.74/6 = **454.79**; `/sales.csv` header + day row match. `/inventory/low-stock` → 1 variant (avail 5 ≤ threshold 5). `/products/export.csv` → 13-col header, 149 rows. **Import dry-run of a 1-bad-row file** → `dryRun=true, ok 2, errors 1` ("price is not a valid number", line 3) and **product_variants unchanged (149→149)**. Invoice: admin → **`%PDF`** (1677 B), another customer → **404**. Audit log records `admin@sakai.dev POST /api/admin/products/import → 200`.
+
+## Phase 16 — SEO groundwork ✅
+
+**Built (backend)**
+- `SitemapController` at the domain root (permitted without auth): `GET /sitemap.xml` (from ACTIVE products with `<lastmod>`, active categories, active collections; storefront URLs) and `GET /robots.txt` (allow all, **disallow `/admin` and `/api`**, sitemap pointer).
+
+**Built (frontend)**
+- `SeoService` — per-route `<title>`, meta description, OpenGraph tags, a `<link rel="canonical">`, and JSON-LD injection into `<head>`.
+- **Product JSON-LD** on product detail (name, image, description, sku, brand, `Offer` price/MYR/availability, `aggregateRating` when present) + canonical `/shop/{slug}`.
+- **Site-level JSON-LD static in `index.html`** (Organization + WebSite with SearchAction) so view-source shows a JSON-LD tag on every route.
+- Titles/descriptions + canonicals wired on every storefront route.
+
+**Route title / description table**
+
+| Route | Title | Meta description |
+|---|---|---|
+| `/shop` | Sakai Store — Electronics, Audio & Accessories | Discover best sellers, new arrivals and curated collections at Sakai Store. Fast checkout and easy returns. |
+| `/shop/products` | Shop all products — Sakai Store (or `Search: {q}` / `{category}`) | Browse the Sakai Store catalogue. Filter by category and price, sort by rating or price, and search by keyword. |
+| `/shop/:slug` | `{product name}` — Sakai Store | product description (≤160 chars) |
+| `/shop/cart` | Your cart — Sakai Store | Review the items in your shopping cart and proceed to a secure checkout at Sakai Store. |
+| `/shop/checkout` | Checkout — Sakai Store | Enter your shipping details and pay securely to place your Sakai Store order. |
+| `/shop/track` | Track your order — Sakai Store | Look up your Sakai Store order status and shipment tracking by order number and email. |
+| `/shop/wishlist` | Your wishlist — Sakai Store | The items you saved for later at Sakai Store. Move them to your cart when you are ready. |
+| `/shop/orders` | My orders — Sakai Store | View your Sakai Store order history, download invoices and request returns. |
+
+**SSR gap** recorded in DECISIONS.md: the SPA is client-rendered, so per-product JSON-LD/title/canonical are JS-injected; site-level JSON-LD is static in `index.html`. Closing the gap = adopting `@angular/ssr` (server build + render server + SSR-safe `window`/`document`/`localStorage` + hydration), left to the deployment spec.
+
+**Passed (gate)**
+- `ng build --configuration production` green. **Live gate** (rebuilt container): built `browser/index.html` contains the `application/ld+json` tag with Organization + WebSite schema (**view-source parity** on every route). `GET /sitemap.xml` → **valid XML** (`urlset` parses) with **40 product `<loc>` = 40 ACTIVE products in the DB** (46 `<url>` total: home + products + categories + collections), each product carrying `<lastmod>`. `GET /robots.txt` → `Disallow: /admin` + `Disallow: /api` + sitemap pointer. Product route sets `<title>`, meta description, canonical `/shop/{slug}`, and injects Product JSON-LD (offer price/MYR/availability, aggregateRating).

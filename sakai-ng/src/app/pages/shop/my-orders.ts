@@ -12,6 +12,7 @@ import { TimelineModule } from 'primeng/timeline';
 import { AuthService } from '@/app/core/auth/auth.service';
 import { CheckoutService, OrderResponse } from '@/app/core/checkout/checkout.service';
 import { CreateReturnRequest, ReturnResponse, ReturnsService } from '@/app/core/returns/returns.service';
+import { SeoService } from '@/app/core/seo/seo.service';
 import { PricePipe } from '@/app/shared/price.pipe';
 import { saveBlob } from '@/app/shared/download';
 
@@ -103,6 +104,7 @@ export class MyOrders implements OnInit {
     private readonly returnsApi = inject(ReturnsService);
     private readonly auth = inject(AuthService);
     private readonly messages = inject(MessageService);
+    private readonly seo = inject(SeoService);
 
     readonly orders = signal<OrderResponse[]>([]);
     readonly returns = signal<ReturnResponse[]>([]);
@@ -120,6 +122,11 @@ export class MyOrders implements OnInit {
     }
 
     ngOnInit(): void {
+        this.seo.setPage({
+            title: 'My orders — Sakai Store',
+            description: 'View your Sakai Store order history, download invoices and request returns.',
+            canonicalPath: '/shop/orders'
+        });
         if (this.loggedIn()) {
             this.load();
         }
