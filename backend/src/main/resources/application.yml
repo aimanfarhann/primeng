@@ -67,6 +67,8 @@ app:
     allowed-origins: ${APP_CORS_ALLOWED_ORIGINS:http://localhost:4200}
   tax:
     rate: ${APP_TAX_RATE:0.06}          # Malaysia SST placeholder (applied on subtotal - discount)
+  returns:
+    window-days: ${APP_RETURNS_WINDOW_DAYS:14}   # RMA eligibility window after delivery
   inventory:
     reservation-ttl-ms: 900000          # 15 minutes
     release-job-interval-ms: 60000      # scheduled release sweep every minute

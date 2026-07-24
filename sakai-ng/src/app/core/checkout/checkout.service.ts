@@ -58,6 +58,7 @@ export interface OrderResponse {
     carrier: string | null;
     trackingNumber: string | null;
     items: {
+        id: string;
         variantId: string;
         sku: string;
         productName: string;
@@ -102,6 +103,15 @@ export class CheckoutService {
     /** Guest order lookup: returns the order only when order number and email both match (else 404). */
     lookupOrder(orderNumber: string, email: string): Observable<OrderResponse> {
         return this.http.post<OrderResponse>(`${this.api}/orders/lookup`, { orderNumber, email });
+    }
+
+    myOrders(page = 0, size = 20): Observable<{ content: OrderResponse[]; totalElements: number }> {
+        const params = new HttpParams().set('page', page).set('size', size);
+        return this.http.get<{ content: OrderResponse[]; totalElements: number }>(`${this.api}/me/orders`, { params });
+    }
+
+    myOrder(orderNumber: string): Observable<OrderResponse> {
+        return this.http.get<OrderResponse>(`${this.api}/me/orders/${orderNumber}`);
     }
 
     private headers(): Record<string, string> {

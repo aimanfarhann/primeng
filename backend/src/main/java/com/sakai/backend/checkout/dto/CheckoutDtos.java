@@ -56,6 +56,7 @@ public final class CheckoutDtos {
     }
 
     public record OrderItemResponse(
+            UUID id,
             UUID variantId,
             String sku,
             String productName,

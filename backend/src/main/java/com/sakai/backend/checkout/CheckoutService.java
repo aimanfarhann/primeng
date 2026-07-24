@@ -228,8 +228,9 @@ public class CheckoutService {
     @Transactional(readOnly = true)
     public OrderResponse toOrderResponse(Order order, String paymentRedirectUrl) {
         List<OrderItemResponse> items = orderItemRepository.findByOrderIdOrderByCreatedAtAsc(order.getId()).stream()
-                .map(i -> new OrderItemResponse(i.getVariantId(), i.getSkuSnapshot(), i.getProductNameSnapshot(),
-                        i.getVariantAttributesSnapshot(), i.getUnitPrice(), i.getQuantity(), i.getLineTotal()))
+                .map(i -> new OrderItemResponse(i.getId(), i.getVariantId(), i.getSkuSnapshot(),
+                        i.getProductNameSnapshot(), i.getVariantAttributesSnapshot(), i.getUnitPrice(),
+                        i.getQuantity(), i.getLineTotal()))
                 .toList();
         return new OrderResponse(order.getOrderNumber(), order.getStatus().name(), order.getCustomerEmail(),
                 order.getSubtotal(), order.getDiscountTotal(), order.getShippingTotal(), order.getTaxTotal(),

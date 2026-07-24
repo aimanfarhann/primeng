@@ -306,3 +306,14 @@ Running log of each phase: what was built, what passed, what was deferred, what 
 **Passed (gate)**
 - `DiscoveryIntegrationTest` (4): name-match **outranks** description-match; a **misspelled brand** is still found via the trigram fallback; frequently-bought-together surfaces from co-occurrence; an admin-created collection **appears on the homepage** with no code change. Suite 62 green, coverage met; `ng build` clean.
 - **Autocomplete latency** measured live against the seeded catalog (10 warm calls): **avg 9.2 ms, max 10.5 ms** — well under the 100 ms budget.
+
+## Phase 14 — Returns (RMA) ✅
+
+**Built (backend)** — migration V10
+- `ReturnRequest` / `ReturnRequestItem` / `ReturnStatusHistory` + `ReturnStatus`/`ReturnReason`. `ReturnStateMachine` (REQUESTED→APPROVED→RECEIVED→REFUNDED; REQUESTED→REJECTED; REQUESTED/APPROVED→CANCELLED) — single authority, history, **409 on illegal**.
+- `ReturnService`: eligibility (DELIVERED, within `app.returns.window-days` of delivery, qty ≤ ordered, item not already in an open return), request/approve/reject/mark-received/refund/cancel. **Refund** = proportional amount (`ReturnRefundCalculator`) through the payment provider + **per-line restock via the Phase 8 seam** (exactly the returned quantities) + REFUNDED; a double-refund is blocked (only a RECEIVED return is refundable). Emails at request/approve/refund via the outbox. `OrderItemResponse` now exposes the line `id` for the picker.
+
+**Built (frontend)**: customer **/shop/orders** (order history + "request return" dialog with a line/quantity picker + reason + my-returns list with timeline & cancel); admin **Returns** queue + detail dialog (approve / reject / mark-received / refund) + route + menu.
+
+**Passed (gate)**
+- `ReturnRefundCalculatorTest` (3): proportional refund **to the sen** — coupon order, partial return of 1 line of 2 → **RM 28.62**; full return refunds goods + tax but not shipping. `ReturnIntegrationTest` (3): full RMA loop restocks **exactly the returned quantity** (one RETURN movement) and blocks the **double-refund (409)**; a non-delivered order → 400; refund before RECEIVED → 409. Suite green, coverage met; `ng build` clean.

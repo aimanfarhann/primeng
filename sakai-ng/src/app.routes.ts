@@ -8,6 +8,7 @@ import { AdminInventory } from './app/pages/admin/admin-inventory';
 import { AdminOrders } from './app/pages/admin/admin-orders';
 import { AdminReviews } from './app/pages/admin/admin-reviews';
 import { AdminProducts } from './app/pages/admin/admin-products';
+import { AdminReturns } from './app/pages/admin/admin-returns';
 import { Dashboard } from './app/pages/dashboard/dashboard';
 import { Documentation } from './app/pages/documentation/documentation';
 import { Landing } from './app/pages/landing/landing';
@@ -17,6 +18,7 @@ import { Checkout } from './app/pages/shop/checkout';
 import { OrderConfirmation } from './app/pages/shop/order-confirmation';
 import { ProductDetail } from './app/pages/shop/product-detail';
 import { Home } from './app/pages/shop/home';
+import { MyOrders } from './app/pages/shop/my-orders';
 import { ProductList } from './app/pages/shop/product-list';
 import { TrackOrder } from './app/pages/shop/track-order';
 import { Wishlist } from './app/pages/shop/wishlist';
@@ -34,6 +36,7 @@ export const appRoutes: Routes = [
             { path: 'admin/inventory', component: AdminInventory, canActivate: [adminGuard] },
             { path: 'admin/reviews', component: AdminReviews, canActivate: [adminGuard] },
             { path: 'admin/collections', component: AdminCollections, canActivate: [adminGuard] },
+            { path: 'admin/returns', component: AdminReturns, canActivate: [adminGuard] },
             { path: 'uikit', loadChildren: () => import('./app/pages/uikit/uikit.routes') },
             { path: 'documentation', component: Documentation },
             { path: 'pages', loadChildren: () => import('./app/pages/pages.routes') }
@@ -46,6 +49,7 @@ export const appRoutes: Routes = [
     { path: 'shop/checkout', component: Checkout },
     { path: 'shop/order/:orderNumber', component: OrderConfirmation },
     { path: 'shop/track', component: TrackOrder },
+    { path: 'shop/orders', component: MyOrders },
     { path: 'shop/wishlist', component: Wishlist },
     { path: 'shop/:slug', component: ProductDetail },
     { path: 'landing', component: Landing },
