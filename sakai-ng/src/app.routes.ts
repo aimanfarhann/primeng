@@ -2,6 +2,9 @@ import { Routes } from '@angular/router';
 import { adminGuard } from './app/core/auth/admin.guard';
 import { authGuard } from './app/core/auth/auth.guard';
 import { AppLayout } from './app/layout/component/app.layout';
+import { AdminCoupons } from './app/pages/admin/admin-coupons';
+import { AdminInventory } from './app/pages/admin/admin-inventory';
+import { AdminOrders } from './app/pages/admin/admin-orders';
 import { AdminProducts } from './app/pages/admin/admin-products';
 import { Dashboard } from './app/pages/dashboard/dashboard';
 import { Documentation } from './app/pages/documentation/documentation';
@@ -21,6 +24,9 @@ export const appRoutes: Routes = [
         children: [
             { path: '', component: Dashboard },
             { path: 'admin/products', component: AdminProducts, canActivate: [adminGuard] },
+            { path: 'admin/orders', component: AdminOrders, canActivate: [adminGuard] },
+            { path: 'admin/coupons', component: AdminCoupons, canActivate: [adminGuard] },
+            { path: 'admin/inventory', component: AdminInventory, canActivate: [adminGuard] },
             { path: 'uikit', loadChildren: () => import('./app/pages/uikit/uikit.routes') },
             { path: 'documentation', component: Documentation },
             { path: 'pages', loadChildren: () => import('./app/pages/pages.routes') }

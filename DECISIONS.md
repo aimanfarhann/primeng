@@ -74,3 +74,12 @@ Every place the code and spec conflicted, or the spec was ambiguous, with the re
 - **Webhook exactly-once:** dedup by unique `provider_event_id` + processing inside one transaction, so a concurrent duplicate rolls back — the browser redirect never changes state (5.6).
 - **`UNPROCESSABLE_CONTENT`:** Spring 7 renamed `UNPROCESSABLE_ENTITY`; still 422.
 - **Billplz** provider constructed only when `app.payment.provider=billplz`, failing fast at startup if `BILLPLZ_API_KEY`/`BILLPLZ_X_SIGNATURE` are missing (never at request time).
+
+## Phase 6 decisions
+
+- **Refund atomicity vs. external HTTP:** `OrderAdminService.refund` calls `provider.refund()` **outside** any DB transaction (the HTTP call must not sit inside `@Transactional`), then, in a single transaction, marks the `Payment` REFUNDED and drives the `Order` state machine to REFUNDED — so payment status and order status always change **together**. If the provider refund throws, no local state changes. Verified live: order + payment both REFUNDED, `mock_refund_…` reference recorded.
+- **Admin API is keyed by `orderNumber`** (human-facing, stable: `ORD-YYYYMMDD-NNNN`), consistent with the customer `/api/me/orders/{n}` — never by internal UUID.
+- **Dashboard metrics are real, and admin-only.** Deleted the Phase-1 placeholder `GET /api/dashboard/stats` (it returned hardcoded demo figures and used `double` for money — violates both "no placeholders in gate paths" and the money rule). KPIs now come from `GET /api/admin/dashboard/metrics` (live counts + `sum(grand_total)` over PAID). The dashboard route sits under `authGuard` (all users), so the `StatsWidget` only calls the admin endpoint when `currentUser().role === 'ADMIN'` and hides itself otherwise — a customer landing on `/` never triggers a 403 (their surface is the storefront).
+- **Global HTTP error interceptor** turns RFC-7807 ProblemDetail responses (409/422/5xx/network) into a `MessageService` toast, so state-machine 409s and validation 422s surface without per-call handling. Success/business toasts (saved, refunded) are raised explicitly by the components.
+- **Stock adjustments are audited.** Admin inventory adjust flows through the same `InventoryService.adjust` used elsewhere, appending a `StockMovement` (with the admin email + reason) rather than mutating the count directly.
+- **Refund button visibility** is driven by server truth: the detail response carries `allowedTransitions`, and the button shows only when it contains REFUNDED **and** `paymentStatus === 'PAID'` — the UI never guesses the state machine.

@@ -38,6 +38,10 @@ public class OrderStateMachine {
         return ALLOWED.getOrDefault(from, Set.of()).contains(to);
     }
 
+    public Set<OrderStatus> allowedFrom(OrderStatus from) {
+        return ALLOWED.getOrDefault(from, Set.of());
+    }
+
     @Transactional
     public Order transition(Order order, OrderStatus target, String changedBy, String reason) {
         OrderStatus from = order.getStatus();

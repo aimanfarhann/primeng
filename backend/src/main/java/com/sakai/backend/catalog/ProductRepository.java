@@ -15,6 +15,8 @@ public interface ProductRepository extends JpaRepository<Product, UUID> {
 
     boolean existsBySlug(String slug);
 
+    long countByStatus(ProductStatus status);
+
     /**
      * Public storefront browse: only ACTIVE products, optional text/category/price
      * filters. Sortable/paginated via {@link Pageable} on {@code name},

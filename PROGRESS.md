@@ -162,3 +162,28 @@ Running log of each phase: what was built, what passed, what was deferred, what 
 **Deferred**: `/checkout/session` previews totals + validates availability; stock is reserved at **order placement** (tied to the durable order) rather than the session — see DECISIONS. Refunds → Phase 6.
 
 **Phase 6 needs**: admin order list/detail + status transitions + refunds; inventory adjust UI; dashboard metrics; coupon admin CRUD.
+
+---
+
+## Phase 6 — Admin & Ops ✅
+
+**Built (backend)**
+- **Order admin**: `OrderAdminService` (paged list by status; detail with full history + `allowedTransitions`; `transition` through `OrderStateMachine`; `refund` = call `provider.refund()` **then** mark `Payment` REFUNDED + drive order → REFUNDED together). `AdminOrderController` (`/api/admin/orders` list, `/{orderNumber}` detail, `/{orderNumber}/transition`, `/{orderNumber}/refund`), `@PreAuthorize("hasRole('ADMIN')")`.
+- **Coupon admin**: `CouponAdminService` + `AdminCouponController` — full CRUD (`GET/POST/PATCH/DELETE /api/admin/coupons`).
+- **Inventory admin**: `InventoryAdminService` (paged rows: sku, product, on-hand, reserved, available; `adjust` via `InventoryService.adjust` → writes a `StockMovement` audit row) + `AdminInventoryController` (`/api/admin/inventory`, `/{variantId}/adjust`).
+- **Dashboard metrics**: `AdminDashboardController` (`/api/admin/dashboard/metrics`) — real figures: `totalOrders`, `paidOrders`, `pendingOrders`, `revenue` (BigDecimal sum of PAID), `customers` (count by role), `activeProducts`. Repos extended: `OrderRepository.findByStatus/countByStatus/sumGrandTotalByStatus`, `UserRepository.countByRole`, `ProductRepository.countByStatus`.
+- **Removed** the Phase-1 placeholder `GET /api/dashboard/stats` (hardcoded demo values, `double` money) — replaced by the real admin metrics endpoint.
+
+**Built (frontend)**
+- `core/admin/{order,coupon,inventory}-admin.service.ts`.
+- `pages/admin/admin-orders.ts` — table + detail dialog: transition `p-select` (built from `allowedTransitions`) + Apply; **Refund** button shown only when `allowedTransitions` includes REFUNDED **and** paymentStatus is PAID; `p-timeline` of status history.
+- `pages/admin/admin-coupons.ts` — table + create/edit dialog (code/type/value/min-spend/max-discount/usage+per-user limits/active); create/update/delete.
+- `pages/admin/admin-inventory.ts` — lazy paged table + inline `±` adjust per row.
+- **Global error toast**: `core/http/error.interceptor.ts` surfaces RFC-7807 ProblemDetail on 409/422/5xx/network as a `MessageService` toast; registered in `app.config.ts`, `<p-toast>` in `app.component.ts`.
+- Dashboard `StatsWidget` rewired to `/api/admin/dashboard/metrics` (admin-only fetch; RM revenue via `PricePipe`). Routes `admin/orders|coupons|inventory` (`adminGuard`); Store menu updated.
+
+**Passed (gate)**
+- `AdminOrderIntegrationTest` (4) — full lifecycle PAID→PROCESSING→SHIPPED→DELIVERED (history ≥6); illegal PAID→DELIVERED → **409**; refund → payment **and** order both REFUNDED; customer → **403**.
+- **Live (running server + Postgres)**: admin login → illegal PAID→DELIVERED = **HTTP 409**; valid PAID→PROCESSING = **200**; **refund → order=REFUNDED + payment=REFUNDED** (confirmed via admin detail API *and* direct DB join), `provider.refund()` genuinely invoked (`mock_refund_…` reference); status history persisted (5 rows). `ng build` + backend compile green. Illegal-transition 409 is what the global interceptor turns into an error toast.
+
+**Phase 7 needs**: multipart image upload with magic-byte validation; seed script (clean clone → buyable store); README + `.env.example`; OpenAPI polish; final gate — `./mvnw verify`, `ng build --configuration production`, clean clone + `docker compose up` + seed, 70% coverage on service/domain, every §5 rule tested.

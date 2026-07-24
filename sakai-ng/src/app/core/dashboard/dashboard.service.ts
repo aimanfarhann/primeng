@@ -3,25 +3,24 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '@/environments/environment';
 
-export interface DashboardStats {
-    orders: number;
-    newOrders: number;
+/**
+ * Store-wide operational figures for the admin dashboard. Every value is
+ * derived from real data on the backend (orders, users, catalog).
+ */
+export interface DashboardMetrics {
+    totalOrders: number;
+    paidOrders: number;
+    pendingOrders: number;
     revenue: number;
-    revenueGrowthPercent: number;
     customers: number;
-    newCustomers: number;
-    comments: number;
-    respondedComments: number;
+    activeProducts: number;
 }
 
-/**
- * Fetches protected dashboard figures from the backend.
- */
 @Injectable({ providedIn: 'root' })
 export class DashboardService {
     private readonly http = inject(HttpClient);
 
-    getStats(): Observable<DashboardStats> {
-        return this.http.get<DashboardStats>(`${environment.apiUrl}/dashboard/stats`);
+    getMetrics(): Observable<DashboardMetrics> {
+        return this.http.get<DashboardMetrics>(`${environment.apiUrl}/admin/dashboard/metrics`);
     }
 }
