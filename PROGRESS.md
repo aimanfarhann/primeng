@@ -304,4 +304,5 @@ Running log of each phase: what was built, what passed, what was deferred, what 
 **Built (frontend)**: merchandised **Home** at `/shop` (autocomplete search, hero, best sellers, new arrivals, collection rows); listing moved to `/shop/products` (reads `q`/category from the URL); related + bought-together strips on product detail; recently-viewed recorded on view; admin **Collections** page + route + menu.
 
 **Passed (gate)**
-- `DiscoveryIntegrationTest` (4): name-match **outranks** description-match; a **misspelled brand** is still found via the trigram fallback; frequently-bought-together surfaces from co-occurrence; an admin-created collection **appears on the homepage** with no code change. Suite green, coverage met; `ng build` clean.
+- `DiscoveryIntegrationTest` (4): name-match **outranks** description-match; a **misspelled brand** is still found via the trigram fallback; frequently-bought-together surfaces from co-occurrence; an admin-created collection **appears on the homepage** with no code change. Suite 62 green, coverage met; `ng build` clean.
+- **Autocomplete latency** measured live against the seeded catalog (10 warm calls): **avg 9.2 ms, max 10.5 ms** — well under the 100 ms budget.
