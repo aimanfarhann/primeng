@@ -4,3 +4,4 @@ results/
 node_modules/
 playwright-report/
 test-results/
+FUNCTIONAL-RESULTS.md

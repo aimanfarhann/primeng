@@ -26,22 +26,22 @@ export default defineConfig({
         {
             name: 'public',
             testMatch: /public\.spec\.ts/,
-            use: { ...devices['Desktop Chrome'] }
+            use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 } }
         },
         {
             name: 'customer',
             testMatch: /customer\.spec\.ts/,
-            use: { ...devices['Desktop Chrome'], storageState: './.auth/customer.json' }
+            use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 }, storageState: './.auth/customer.json' }
         },
         {
             name: 'admin',
             testMatch: /admin\.spec\.ts/,
-            use: { ...devices['Desktop Chrome'], storageState: './.auth/admin.json' }
+            use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 }, storageState: './.auth/admin.json' }
         },
         {
             name: 'journeys',
             testMatch: /journeys\.spec\.ts/,
-            use: { ...devices['Desktop Chrome'], storageState: './.auth/customer.json' }
+            use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 }, storageState: './.auth/customer.json' }
         }
     ]
 });

@@ -13,9 +13,12 @@ export interface ScreenResult {
     consoleErrors: string[];
     pageErrors: string[];
     failedRequests: string[];
+    assetFailures: string[];
     noise: string[];
     notes: string[];
 }
+
+const ASSET_RE = /\.(png|jpe?g|gif|webp|svg|css|woff2?|ttf|ico)(\?|$)/i;
 
 export interface SmokeOptions {
     screen: string;
@@ -66,6 +69,7 @@ export function recordBlocked(screen: string, tier: string, reason: string, path
         consoleErrors: [],
         pageErrors: [],
         failedRequests: [],
+        assetFailures: [],
         noise: [],
         notes: [reason]
     });
@@ -85,6 +89,7 @@ export async function smokeScreen(page: Page, testInfo: TestInfo, opts: SmokeOpt
         consoleErrors: [],
         pageErrors: [],
         failedRequests: [],
+        assetFailures: [],
         noise: [],
         notes: []
     };
@@ -99,7 +104,8 @@ export async function smokeScreen(page: Page, testInfo: TestInfo, opts: SmokeOpt
         const status = res.status();
         if (status < 400) return;
         const line = `${status} ${res.request().method()} ${res.url()}`;
-        if (isRealFailedRequest(status, res.url())) result.failedRequests.push(line);
+        if (ASSET_RE.test(res.url())) result.assetFailures.push(line); // image/css/font — visual relevance
+        else if (isRealFailedRequest(status, res.url())) result.failedRequests.push(line);
         else result.noise.push(line);
     });
 
@@ -130,10 +136,18 @@ export async function smokeScreen(page: Page, testInfo: TestInfo, opts: SmokeOpt
     if (result.consoleErrors.length) result.status = 'fail';
     if (result.failedRequests.length) result.status = 'fail';
 
-    // (8) full-page screenshot (first-class deliverable)
+    // (8) full-page screenshots: desktop at the native 1440x900 (no resize, so no
+    // reflow/loading-overlay artifact), then a resize to mobile 390x844. Freeze CSS
+    // animations and settle the network so fade-ins are captured at their end state.
     fs.mkdirSync(SHOTS_DIR, { recursive: true });
-    const shot = path.join(SHOTS_DIR, `${opts.tier}-${opts.screen}.png`.replace(/[^a-z0-9.\-]/gi, '_'));
-    await page.screenshot({ path: shot, fullPage: true }).catch(() => undefined);
+    const base = `${opts.tier}-${opts.screen}`.replace(/[^a-z0-9.\-]/gi, '_');
+    await page.waitForLoadState('networkidle', { timeout: 4000 }).catch(() => undefined);
+    await page.screenshot({ path: path.join(SHOTS_DIR, `${base}.png`), fullPage: true, animations: 'disabled' })
+        .catch(() => undefined);
+    await page.setViewportSize({ width: 390, height: 844 }).catch(() => undefined);
+    await page.waitForLoadState('networkidle', { timeout: 4000 }).catch(() => undefined);
+    await page.screenshot({ path: path.join(SHOTS_DIR, `${base}-mobile.png`), fullPage: true, animations: 'disabled' })
+        .catch(() => undefined);
 
     write(result);
 

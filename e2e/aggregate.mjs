@@ -90,5 +90,7 @@ md += `## Re-running\n\n\`\`\`\n# dev stack up first: docker compose up -d  +  (
     `cd e2e && npm install && npx playwright install chromium\nnpx playwright test        # all tiers\n` +
     `node aggregate.mjs         # regenerate this file\nnpx playwright show-report # HTML report + traces\n\`\`\`\n`;
 
-writeFileSync(join(here, 'WALKTHROUGH-RESULTS.md'), md);
-console.log(`Wrote WALKTHROUGH-RESULTS.md — ${total} screens (${passed} pass / ${failed} fail / ${blocked} blocked)`);
+// Writes the machine-generated FUNCTIONAL table only. WALKTHROUGH-RESULTS.md is the
+// hand-authored VISUAL deliverable (screenshot review) and must not be clobbered.
+writeFileSync(join(here, 'FUNCTIONAL-RESULTS.md'), md);
+console.log(`Wrote FUNCTIONAL-RESULTS.md — ${total} screens (${passed} pass / ${failed} fail / ${blocked} blocked)`);
