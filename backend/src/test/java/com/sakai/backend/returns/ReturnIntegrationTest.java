@@ -171,6 +171,22 @@ class ReturnIntegrationTest extends AbstractIntegrationTest {
     }
 
     @Test
+    void unknownReturnReasonIsRejectedWith400NotServerError() throws Exception {
+        String customer = token("user@sakai.dev", "user123");
+        String admin = token("admin@sakai.dev", "admin123");
+        UUID variant = seedVariant("20.00", 10);
+        String orderNumber = placeAndPay(customer, Map.of(variant, 1));
+        deliver(admin, orderNumber);
+        String itemId = orderItemId(customer, orderNumber, variant);
+
+        // A reason outside the ReturnReason enum must be a clean 400, not an unhandled 500.
+        mockMvc.perform(post("/api/me/orders/" + orderNumber + "/returns")
+                        .header("Authorization", "Bearer " + customer).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"reason\":\"DEFECTIVE\",\"items\":[{\"orderItemId\":\"" + itemId + "\",\"quantity\":1}]}"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
     void refundingABeforeReceivedIsIllegal() throws Exception {
         String customer = token("user@sakai.dev", "user123");
         String admin = token("admin@sakai.dev", "admin123");

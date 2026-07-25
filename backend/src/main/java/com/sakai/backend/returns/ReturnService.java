@@ -112,7 +112,7 @@ public class ReturnService {
         }
 
         ReturnRequest returnRequest = requestRepository.save(
-                new ReturnRequest(order.getId(), ReturnReason.valueOf(request.reason()), request.customerNote()));
+                new ReturnRequest(order.getId(), parseReason(request.reason()), request.customerNote()));
         for (ReturnLineInput line : request.items()) {
             itemRepository.save(new ReturnRequestItem(returnRequest.getId(), line.orderItemId(), line.quantity()));
         }
@@ -230,6 +230,15 @@ public class ReturnService {
     }
 
     // ---- Internals ----
+
+    /** Parses the return reason, turning an unknown value into a 400 rather than an unhandled 500. */
+    private ReturnReason parseReason(String reason) {
+        try {
+            return ReturnReason.valueOf(reason);
+        } catch (IllegalArgumentException | NullPointerException invalid) {
+            throw new BadRequestException("Unknown return reason: " + reason);
+        }
+    }
 
     private void assertEligible(Order order) {
         if (order.getStatus() != OrderStatus.DELIVERED) {
