@@ -137,8 +137,12 @@ public class ReviewService {
         recomputeAggregates(review.getProductId());
     }
 
-    /** Recomputes count + average over APPROVED reviews and stores them on the product. */
-    private void recomputeAggregates(UUID productId) {
+    /**
+     * Recomputes count + average over APPROVED reviews and stores them on the
+     * product. Package-private so {@link ReviewSeeder} reuses the one definition
+     * of the aggregate rather than copying it.
+     */
+    void recomputeAggregates(UUID productId) {
         long count = reviewRepository.countByProductIdAndStatus(productId, ReviewStatus.APPROVED);
         double average = count == 0 ? 0.0 : reviewRepository.averageApprovedRating(productId);
         Product product = productRepository.findById(productId)

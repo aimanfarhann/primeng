@@ -11,8 +11,8 @@ test('home', async ({ page }, testInfo) => {
         tier: TIER,
         path: '/shop',
         ready: async (p) => {
-            await expect(p.getByText('Welcome to Sakai Shop')).toBeVisible();
-            await expect(p.locator('a[href*="/shop/"]').first()).toBeVisible(); // a product/collection link rendered
+            await expect(p.getByRole('heading', { level: 1 })).toContainText('the shop sells');
+            await expect(p.locator('.row__name').first()).toBeVisible(); // the product index rendered
         }
     });
 });

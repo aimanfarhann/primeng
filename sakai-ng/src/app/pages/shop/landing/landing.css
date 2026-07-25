@@ -1,0 +1,220 @@
+/*
+ * Design tokens and shared type utilities for the storefront landing page.
+ *
+ * Registered as a global stylesheet in angular.json and scoped by the
+ * `.storefront` class the landing page's root carries, so the tokens cascade
+ * into every landing component without being duplicated into each one's
+ * encapsulated styles. Nothing here can reach the admin app.
+ *
+ * The reasoning behind every value is in DESIGN-NOTES.md.
+ */
+
+.storefront {
+    /* Colour — "Counter". Named for the objects of a shop counter. */
+    --counter: #e9ebe6;
+    --receipt: #fbfbf9;
+    --ink: #16181c;
+    --stamp: #2b4cff;
+    --rule: #7f8579;
+    --muted: #55594f;
+
+    --display: 'Archivo', system-ui, sans-serif;
+    --body: 'Instrument Sans', system-ui, sans-serif;
+    --utility: 'DM Mono', ui-monospace, monospace;
+
+    --ease: cubic-bezier(0.2, 0.6, 0.2, 1);
+    --speed: 240ms;
+    --radius: 4px;
+    --measure: 1200px;
+}
+
+/* ---- Above-the-fold hero geometry ----
+ *
+ * These live in the render-blocking global sheet rather than in the home
+ * component's encapsulated styles on purpose. Angular injects component styles
+ * from JavaScript, one frame after the first paint; when the hero's own type
+ * scale arrives that late, the LCP headline is laid out twice and the second
+ * pass is a 0.14 layout shift. Shipping the hero's geometry with the stylesheet
+ * means the first frame is already the final frame.
+ */
+
+/* The header's box is reserved here for the same reason: its own styles arrive
+   with the component, and a header that gains its height one frame after first
+   paint pushes the entire page — LCP headline included — down with it.
+   0.75rem padding top and bottom around a 44px control with a 2px border. */
+.storefront app-storefront-header {
+    display: block;
+    min-height: calc(1.5rem + 50px);
+}
+
+.storefront .hero {
+    max-width: var(--measure);
+    margin: 0 auto;
+    padding: clamp(2.5rem, 7vw, 5rem) clamp(1rem, 4vw, 2rem) clamp(3rem, 7vw, 5rem);
+}
+
+.storefront .hero__eyebrow {
+    margin: 0 0 1rem;
+}
+
+.storefront .hero__statement {
+    margin: 0 0 1.25rem;
+    font-family: var(--display);
+    font-size: clamp(2.75rem, 8vw, 6.5rem);
+    font-variation-settings:
+        'wdth' 105,
+        'wght' 800;
+    letter-spacing: -0.035em;
+    line-height: 0.92;
+    color: var(--ink);
+}
+
+/* The index reserves most of a viewport before its data lands. Without it the
+   footer renders just inside the fold on an otherwise-empty page and is then
+   thrown thousands of pixels down when the catalog arrives — a full-distance
+   layout shift. Reserved here, the footer starts below the fold and nothing a
+   visitor can see ever moves. The loaded index is always taller than this. */
+.storefront .hero__index {
+    margin-top: clamp(2.5rem, 6vw, 4rem);
+    padding-top: 1.5rem;
+    border-top: 2px solid var(--ink);
+    min-height: 70vh;
+}
+
+/* ---- Type utilities ---- */
+
+.storefront .label {
+    font-family: var(--utility);
+    font-size: 0.6875rem;
+    font-weight: 400;
+    line-height: 1.4;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--muted);
+}
+
+.storefront .price {
+    font-family: var(--utility);
+    font-size: 0.9375rem;
+    font-weight: 500;
+    line-height: 1.4;
+    letter-spacing: 0.02em;
+    font-variant-numeric: tabular-nums;
+    color: var(--ink);
+}
+
+.storefront .section-head {
+    font-family: var(--display);
+    font-size: clamp(1.5rem, 3vw, 2.25rem);
+    font-variation-settings:
+        'wdth' 92,
+        'wght' 700;
+    letter-spacing: -0.02em;
+    line-height: 1.05;
+    color: var(--ink);
+    margin: 0;
+}
+
+.storefront .section-note {
+    font-family: var(--body);
+    font-size: 0.9375rem;
+    line-height: 1.5;
+    color: var(--muted);
+    margin: 0;
+    max-width: 52ch;
+}
+
+/* ---- The one raised-surface treatment, shared by every card on the page ---- */
+
+.storefront .surface {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    background: var(--receipt);
+    border: 2px solid var(--rule);
+    border-radius: var(--radius);
+}
+
+/* ---- The single call-to-action style ---- */
+
+.storefront .cta {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.625rem;
+    padding: 0.875rem 1.5rem;
+    min-height: 48px;
+    border: 2px solid var(--ink);
+    border-radius: var(--radius);
+    background: var(--ink);
+    color: var(--receipt);
+    font-family: var(--display);
+    font-size: 0.9375rem;
+    font-variation-settings:
+        'wdth' 100,
+        'wght' 650;
+    letter-spacing: 0.01em;
+    text-decoration: none;
+    cursor: pointer;
+    transition:
+        background var(--speed) var(--ease),
+        border-color var(--speed) var(--ease);
+}
+
+.storefront .cta:hover {
+    background: var(--stamp);
+    border-color: var(--stamp);
+}
+
+/* The same CTA on the dark closing band: inverted, still the only button style. */
+.storefront .cta--invert {
+    background: var(--receipt);
+    border-color: var(--receipt);
+    color: var(--ink);
+}
+
+.storefront .cta--invert:hover {
+    background: var(--stamp);
+    border-color: var(--stamp);
+    color: var(--receipt);
+}
+
+.storefront .cta__arrow {
+    transition: transform var(--speed) var(--ease);
+}
+
+.storefront .cta:hover .cta__arrow {
+    transform: translateX(4px);
+}
+
+/* ---- Focus: one visible treatment everywhere ---- */
+
+.storefront :focus-visible {
+    outline: 3px solid var(--stamp);
+    outline-offset: 3px;
+    border-radius: 2px;
+}
+
+.storefront .on-ink :focus-visible {
+    outline-color: var(--receipt);
+}
+
+/* ---- Screen-reader-only text ---- */
+
+.storefront .visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .storefront,
+    .storefront *,
+    .storefront *::before,
+    .storefront *::after {
+        animation: none !important;
+        transition: none !important;
+    }
+}
