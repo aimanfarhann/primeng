@@ -25,7 +25,7 @@ const QUOTED_PRODUCTS = 3;
  * The storefront landing page.
  *
  * The design direction and every decision behind it are recorded in
- * DESIGN-NOTES.md. In short: the catalog's photography is unrelated stock and
+ * docs/DESIGN-NOTES.md. In short: the catalog's photography is unrelated stock and
  * its descriptions are generated, so the product *names* are the only genuine
  * material the shop owns — and the page is built to put them first, as a
  * typographic index of everything on sale.

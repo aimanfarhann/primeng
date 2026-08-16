@@ -13,7 +13,7 @@ import org.testcontainers.containers.PostgreSQLContainer;
  * reachable by the bundled docker-java client (e.g. a Docker Engine version it
  * cannot handshake with), it transparently falls back to the compose-managed
  * {@code sakai_test} database on localhost:5432. Either way the tests exercise
- * real PostgreSQL, never H2. See DECISIONS.md.
+ * real PostgreSQL, never H2. See docs/DECISIONS.md.
  */
 @SpringBootTest
 public abstract class AbstractIntegrationTest {

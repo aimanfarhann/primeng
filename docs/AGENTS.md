@@ -30,17 +30,17 @@ primeNG/
 ├── sakai-ng/             Angular storefront and admin application
 ├── e2e/                  Playwright end-to-end tests
 ├── docker/               PostgreSQL initialization scripts
-├── docs/                 Operational and feature documentation
+├── docs/                 All project Markdown documentation and guidance
+│   ├── README.md         Main project documentation
+│   ├── SPEC.md           Primary product specification
+│   ├── SPEC-2.md         Additional requirements
+│   ├── SPEC-3.md         Additional requirements
+│   ├── DECISIONS.md      Architectural decisions and trade-offs
+│   ├── DESIGN-NOTES.md   UI and implementation notes
+│   ├── PROGRESS.md       Implementation history and status
+│   └── ARCHITECTURE.md   Historical Phase 0 architecture audit
 ├── docker-compose.yml    Local infrastructure and API
-├── .env.example          Supported environment variables
-├── README.md             Main project documentation
-├── SPEC.md               Primary product specification
-├── SPEC-2.md             Additional requirements
-├── SPEC-3.md             Additional requirements
-├── DECISIONS.md          Architectural decisions and trade-offs
-├── DESIGN-NOTES.md       UI and implementation notes
-├── PROGRESS.md           Implementation history and status
-└── ARCHITECTURE.md       Historical Phase 0 architecture audit
+└── .env.example          Supported environment variables
 ```
 
 `ARCHITECTURE.md` describes the application before the e-commerce implementation

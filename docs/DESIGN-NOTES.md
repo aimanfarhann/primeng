@@ -426,7 +426,7 @@ clean tree with these changes stashed — pre-existing, not caused here.
 
 ## 8. Critique round 1
 
-Screenshot: [`docs/landing/landing-round1-desktop.png`](docs/landing/landing-round1-desktop.png).
+Screenshot: [`landing/landing-round1-desktop.png`](landing/landing-round1-desktop.png).
 (`e2e/screenshots/` is gitignored, so the deliverable images live under `docs/landing/`;
 the full set including mobile and fold crops is written there by the audit.)
 
@@ -475,7 +475,7 @@ closing headline given an explicit colour; explicit `line-height` added to every
 
 ## 9. Critique round 2
 
-Screenshot: [`docs/landing/landing-round2-desktop.png`](docs/landing/landing-round2-desktop.png).
+Screenshot: [`landing/landing-round2-desktop.png`](landing/landing-round2-desktop.png).
 
 The structure was working. The index now starts at y=490 with six rows above the fold, the page
 had come down from 6576 px to 5697 px, and "Just landed" reads as a list rather than a second
@@ -516,7 +516,7 @@ distinctive; they are deliberately quiet so the index can land, which is the dir
 as intended, but it is fair to say the bottom third carries the page's personality less than
 the top two thirds do.
 
-Final screenshots: [`docs/landing/landing-final-desktop.png`](docs/landing/landing-final-desktop.png),
-[`landing-final-mobile.png`](docs/landing/landing-final-mobile.png), and the above-the-fold
-crops [`landing-final-desktop-fold.png`](docs/landing/landing-final-desktop-fold.png) and
-[`landing-final-mobile-fold.png`](docs/landing/landing-final-mobile-fold.png).
+Final screenshots: [`landing/landing-final-desktop.png`](landing/landing-final-desktop.png),
+[`landing-final-mobile.png`](landing/landing-final-mobile.png), and the above-the-fold
+crops [`landing-final-desktop-fold.png`](landing/landing-final-desktop-fold.png) and
+[`landing-final-mobile-fold.png`](landing/landing-final-mobile-fold.png).

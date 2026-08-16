@@ -12,7 +12,7 @@ import org.springframework.stereotype.Service;
 /**
  * In-memory sliding-window rate limiter for guest order lookup: at most 10
  * attempts per IP per 15 minutes. (Multi-instance would move this to Redis — see
- * DECISIONS.md, same as the login limiter.)
+ * docs/DECISIONS.md, same as the login limiter.)
  */
 @Service
 public class OrderLookupRateLimiter {

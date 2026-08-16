@@ -15,7 +15,7 @@ export interface PageSeo {
  * Per-route SEO: title, meta description, OpenGraph tags, a canonical link, and
  * JSON-LD structured data injected into the document head. This is client-side
  * — crawlers that execute JS will see it; full first-paint parity needs SSR
- * (the documented structural gap, see DECISIONS.md).
+ * (the documented structural gap, see docs/DECISIONS.md).
  */
 @Injectable({ providedIn: 'root' })
 export class SeoService {

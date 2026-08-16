@@ -8,7 +8,7 @@ import { ProductRows } from './product-rows';
  *
  * The membership is listed rather than linked to a collection page because
  * there is no storefront route for one — `/api/collections/{slug}` exists on
- * the server but nothing on the client consumes it (noted in DESIGN-NOTES.md).
+ * the server but nothing on the client consumes it (noted in docs/DESIGN-NOTES.md).
  * Listing the products keeps the collection genuinely browsable today, and it
  * repeats the index idiom the page is built on.
  */

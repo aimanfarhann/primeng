@@ -4,8 +4,8 @@ Runs after SPEC-2 (Phases 8–9) is complete. Same rules of engagement as SPEC.m
 
 Production deployment remains out of scope; it comes in a later spec. Everything here must work in the existing dev stack (Docker Compose + MailHog + mock payment provider).
 
-Save as `SPEC-3.md` and start with:
-`Read SPEC-3.md and execute it, starting at Phase 10. Follow the rules of engagement from SPEC.md exactly.`
+Save as `docs/SPEC-3.md` and start with:
+`Read docs/SPEC-3.md and execute it, starting at Phase 10. Follow the rules of engagement from docs/SPEC.md exactly.`
 
 ---
 
