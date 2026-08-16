@@ -29,7 +29,7 @@ import org.springframework.transaction.annotation.Transactional;
  * Reviews: verified-purchaser gate, one-per-product uniqueness, moderation, and
  * transactionally-maintained rating aggregates on the product.
  *
- * <p>Verified purchaser rule (recorded in DECISIONS.md): the user must have a
+ * <p>Verified purchaser rule (recorded in docs/DECISIONS.md): the user must have a
  * DELIVERED order for the product, or a PAID order for it placed more than
  * {@value #PAID_GRACE_DAYS} days ago.
  */

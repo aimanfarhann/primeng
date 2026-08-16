@@ -27,7 +27,7 @@ import org.springframework.web.client.RestClient;
  *
  * <p>Billplz has no refund API in sandbox v3, so {@link #refund} is a recorded
  * manual refund (reference "MANUAL"); the money movement is done in the Billplz
- * dashboard. See DECISIONS.md and docs/billplz-sandbox-checklist.md.
+ * dashboard. See docs/DECISIONS.md and docs/billplz-sandbox-checklist.md.
  */
 public class BillplzPaymentProvider implements PaymentProvider {
 
@@ -121,7 +121,7 @@ public class BillplzPaymentProvider implements PaymentProvider {
     @Override
     public RefundResult refund(Payment payment, BigDecimal amount) {
         // Billplz sandbox v3 has no refund API. Record it locally; the money movement
-        // is performed manually in the Billplz dashboard (see DECISIONS.md / README).
+        // is performed manually in the Billplz dashboard (see docs/DECISIONS.md / docs/README.md).
         log.warn("Billplz refund for payment {} recorded as MANUAL — complete it in the Billplz dashboard",
                 payment.getId());
         return new RefundResult(true, "MANUAL");

@@ -4,7 +4,7 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 
 /**
- * Proportional refund for returned goods. Rule (see DECISIONS.md): the refund is
+ * Proportional refund for returned goods. Rule (see docs/DECISIONS.md): the refund is
  * the returned goods' share of the order's goods value — that is
  * {@code (subtotal − discount + tax)} apportioned by
  * {@code returnedGoods / subtotal}. Shipping is never refunded. HALF_UP to the sen.

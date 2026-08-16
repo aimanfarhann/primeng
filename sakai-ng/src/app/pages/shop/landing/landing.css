@@ -6,7 +6,7 @@
  * into every landing component without being duplicated into each one's
  * encapsulated styles. Nothing here can reach the admin app.
  *
- * The reasoning behind every value is in DESIGN-NOTES.md.
+ * The reasoning behind every value is in docs/DESIGN-NOTES.md.
  */
 
 .storefront {

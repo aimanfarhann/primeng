@@ -144,7 +144,7 @@ pipeline as the mock. **Refunds are manual**: Billplz sandbox v3 has no refund A
 so a refund marks the payment/order REFUNDED locally with reference `MANUAL` — you
 must complete the money movement in the Billplz dashboard. No other code changes are
 required; checkout, the webhook endpoint, and the order state machine are
-provider-agnostic. See [docs/billplz-sandbox-checklist.md](docs/billplz-sandbox-checklist.md)
+provider-agnostic. See [billplz-sandbox-checklist.md](billplz-sandbox-checklist.md)
 to verify a live sandbox payment end to end.
 
 ---
@@ -184,7 +184,7 @@ npm run build        # ng build --configuration production
 
 ## Configuration
 
-Every variable is documented in [.env.example](.env.example) with a safe local
+Every variable is documented in [.env.example](../.env.example) with a safe local
 default. Notable ones: `APP_JWT_SECRET`, `APP_PAYMENT_PROVIDER`,
 `MOCK_WEBHOOK_SECRET`, `BILLPLZ_*`, `APP_TAX_RATE`, `APP_UPLOADS_*`, and the
 `DB_*` / `POSTGRES_*` / `MAIL_*` groups. Override them for any non-local deployment.
@@ -198,9 +198,7 @@ primeNG/
 ├── docker/           Postgres init scripts (creates the sakai_test database)
 ├── docker-compose.yml
 ├── .env.example
-├── SPEC.md           the build specification
-├── PROGRESS.md       phase-by-phase status
-└── DECISIONS.md      architectural decisions and trade-offs
+└── docs/             project documentation, specifications, and decisions
 ```
 
 ## Documentation

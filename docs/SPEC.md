@@ -2,8 +2,8 @@
 
 **This is not a greenfield build.** A Spring Boot plus Sakai application already exists in this repo with working login, logout, and a dashboard. This spec extends that application into an ecommerce platform. Phase 0 exists to reconcile what is on disk against what follows.
 
-Save this file in the repo as `SPEC.md` and start with:
-`Read SPEC.md and execute it, starting at Phase 0. Follow the rules of engagement exactly.`
+Save this file in the repo as `docs/SPEC.md` and start with:
+`Read docs/SPEC.md and execute it, starting at Phase 0. Follow the rules of engagement exactly.`
 
 ---
 
@@ -15,7 +15,7 @@ Save this file in the repo as `SPEC.md` and start with:
 * Work through the phases in order. Do not skip ahead.
 * Each phase has a gate. You must pass the gate before starting the next phase. If a gate fails, fix it yourself and retry. Do not move on with a failing gate.
 * Solve all errors on your own. Read the stack trace, form a hypothesis, fix, re-run. If the same error persists after 3 attempts, change approach entirely rather than retrying the same fix.
-* Maintain `PROGRESS.md` at the repo root. After each phase, append what you built, what passed, what you deferred, and what the next phase needs.
+* Maintain `docs/PROGRESS.md`. After each phase, append what you built, what passed, what you deferred, and what the next phase needs.
 * Commit at the end of every phase with a conventional commit message.
 * No placeholder code, no `TODO: implement later` in anything that a gate tests. Stubs are allowed only where this spec explicitly says so.
 * Do not stop until Phase 7's gate passes.

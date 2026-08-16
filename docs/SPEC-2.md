@@ -4,8 +4,8 @@ This extends the completed SPEC.md build (Phases 0–7, all gates passed). Same 
 
 Scope note: SPEC-2 covers refunds and real payments only. Storefront/ops features follow in SPEC-3, and production deployment is deliberately deferred to a later spec. Do not build deployment artifacts (prod profile, nginx, prod compose, CI) in this spec.
 
-Save as `SPEC-2.md` and start with:
-`Read SPEC-2.md and execute it, starting at Phase 8. Follow the rules of engagement from SPEC.md exactly.`
+Save as `docs/SPEC-2.md` and start with:
+`Read docs/SPEC-2.md and execute it, starting at Phase 8. Follow the rules of engagement from docs/SPEC.md exactly.`
 
 ---
 

@@ -12,7 +12,7 @@ import org.springframework.stereotype.Service;
 /**
  * In-memory sliding-window login rate limiter: at most 5 failed attempts per
  * email per 15 minutes. (For a multi-instance deployment this would move to a
- * shared store such as Redis — see DECISIONS.md.)
+ * shared store such as Redis — see docs/DECISIONS.md.)
  */
 @Service
 public class LoginAttemptService {
